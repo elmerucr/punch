@@ -23,11 +23,13 @@ enum events_output_state {
 };
 
 enum class input_key_t : uint8_t {
+    alt,
     up,
     down,
     left,
     right,
     space,
+    f,
     v,
     h,
     x,

@@ -211,3 +211,11 @@ void vdc_t::blit_tilemap(
         }
     }
 }
+
+void vdc_t::pset(int16_t x, int16_t y, uint8_t col)
+{
+    if ((x < 0) || (x >= PIXELS_PER_SCANLINE) || (y < 0) || (y >= SCANLINES)) {
+        return;
+    }
+    buffer[(static_cast<std::size_t>(y) * PIXELS_PER_SCANLINE) + static_cast<std::size_t>(x)] = col;
+}

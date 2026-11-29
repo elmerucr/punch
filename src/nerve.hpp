@@ -17,6 +17,7 @@ private:
     lua_State *L;
     system_t  *sys;
 
+    static int l_pset(lua_State *L);
     static int l_set_bg_color(lua_State *L);
 
 public:
@@ -27,7 +28,7 @@ public:
     nerve_t &operator=(const nerve_t &) = delete;
 
     bool run_string(const char *code);
-    void call_if_exists(const char *func_name);
+    void call(const char *func_name);
 };
 
 #endif // NERVE_HPP

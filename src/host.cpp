@@ -155,11 +155,13 @@ void host_t::update_key_current()
         return;
     }
 
+    key_current[key_index(input_key_t::alt)]   = sdl_keys[SDL_SCANCODE_LALT] || sdl_keys[SDL_SCANCODE_RALT];
     key_current[key_index(input_key_t::up)]    = sdl_keys[SDL_SCANCODE_UP];
     key_current[key_index(input_key_t::down)]  = sdl_keys[SDL_SCANCODE_DOWN];
     key_current[key_index(input_key_t::left)]  = sdl_keys[SDL_SCANCODE_LEFT];
     key_current[key_index(input_key_t::right)] = sdl_keys[SDL_SCANCODE_RIGHT];
     key_current[key_index(input_key_t::space)] = sdl_keys[SDL_SCANCODE_SPACE];
+    key_current[key_index(input_key_t::f)]     = sdl_keys[SDL_SCANCODE_F];
     key_current[key_index(input_key_t::v)]     = sdl_keys[SDL_SCANCODE_V];
     key_current[key_index(input_key_t::h)]     = sdl_keys[SDL_SCANCODE_H];
     key_current[key_index(input_key_t::x)]     = sdl_keys[SDL_SCANCODE_X];
@@ -172,14 +174,27 @@ enum events_output_state host_t::events_process_events()
 
     key_previous = key_current;
 
+    update_key_current();
+
     SDL_Event event;
+
+	//bool alt_pressed = sdl_keyboard_state[SDL_SCANCODE_LALT] || sdl_keyboard_state[SDL_SCANCODE_RALT];
+
     while (SDL_PollEvent(&event)) {
-        if (event.type == SDL_EVENT_QUIT) {
-            return_value = QUIT_EVENT;
+		switch(event.type) {
+			case SDL_EVENT_KEY_DOWN:
+				return_value = KEYPRESS_EVENT;
+			    if (key_pressed(input_key_t::f) && key_down(input_key_t::alt)) {
+					//events_wait_until_key_released(SDL_SCANCODE_F);
+					//video_toggle_fullscreen();
+                    printf("f\n");
+                }
+                break;
+            case SDL_EVENT_QUIT:
+                return_value = QUIT_EVENT;
+                break;
         }
     }
-
-    update_key_current();
 
     return return_value;
 }

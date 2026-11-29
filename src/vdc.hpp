@@ -19,18 +19,18 @@
 // POD-style descriptor bundling a sprite's source location in `ram`,
 // destination screen coordinates, frame dimensions and index, and flip/2x-scale
 // flags for convenient passing and reuse (including future Lua bindings).
-typedef struct {
+struct sprite_t {
     uint32_t gfx_addr;
     int16_t  dst_x;
     int16_t  dst_y;
     uint8_t  sprite_w;
     uint8_t  sprite_h;
-    uint8_t  sprite_id = 0;
-    bool     flip_x = false;
-    bool     flip_y = false;
-    bool     double_x = false;
-    bool     double_y = false;
-} sprite_t;
+    uint8_t  sprite_id;
+    bool     flip_x;
+    bool     flip_y;
+    bool     double_x;
+    bool     double_y;
+};
 
 
 // Virtual Display Controller (VDC) for the hydra engine.
@@ -131,6 +131,9 @@ public:
         uint8_t  sprite_h
     );
 
+    // Renders a point onto the buffer, 0x00 doesn't code for transparency
+    // but for index 0x00 (which is black).
+    void pset(int16_t x, int16_t y, uint8_t col);
 };
 
 #endif // VDC_HPP

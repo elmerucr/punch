@@ -14,12 +14,24 @@
 #include "system.hpp"
 #include "vdc.hpp"
 
+int nerve_t::l_pset(lua_State *L)
+{
+    auto *sys = static_cast<system_t *>(lua_touserdata(L, lua_upvalueindex(1)));
+    if (!sys) return 0;
+
+    const int16_t x = static_cast<int16_t>(luaL_checkinteger(L, 1));
+    const int16_t y = static_cast<int16_t>(luaL_checkinteger(L, 2));
+    const uint8_t col = static_cast<uint8_t>(luaL_checkinteger(L, 3));
+
+    sys->vdc->pset(x, y, col);
+
+    return 0;
+}
+
 int nerve_t::l_set_bg_color(lua_State *L)
 {
     auto *sys = static_cast<system_t *>(lua_touserdata(L, lua_upvalueindex(1)));
-    if (!sys) {
-        return 0;
-    }
+    if (!sys) return 0;
 
     const uint8_t r = static_cast<uint8_t>(luaL_checkinteger(L, 1));
     const uint8_t g = static_cast<uint8_t>(luaL_checkinteger(L, 2));
@@ -28,7 +40,7 @@ int nerve_t::l_set_bg_color(lua_State *L)
     sys->r = r;
     sys->g = g;
     sys->b = b;
-    
+
     return 0;
 }
 
@@ -46,6 +58,10 @@ nerve_t::nerve_t(system_t *owner)
     std::cout << "[nerve] Release: " << LUA_RELEASE << "\n";
 
     lua_pushlightuserdata(L, sys);
+    lua_pushcclosure(L, l_pset, 1);
+    lua_setglobal(L, "pset");
+
+    lua_pushlightuserdata(L, sys);
     lua_pushcclosure(L, l_set_bg_color, 1);
     lua_setglobal(L, "set_bg_color");
 
@@ -61,6 +77,12 @@ nerve_t::nerve_t(system_t *owner)
           g = math.random(0, 255)
           b = math.random(0, 255)
           set_bg_color(r, g, b)
+        end
+
+        function tick()
+          for i = 10, 20 do
+            pset(i, i, 0xd8)
+          end
         end
     )lua");
 }
@@ -88,7 +110,7 @@ bool nerve_t::run_string(const char *code)
     return true;
 }
 
-void nerve_t::call_if_exists(const char *func_name)
+void nerve_t::call(const char *func_name)
 {
     if (!L || !func_name) {
         return;

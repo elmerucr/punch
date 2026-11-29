@@ -141,7 +141,7 @@ void system_t::run()
         }
 
         if (host->key_pressed(input_key_t::space)) {
-            nerve->call_if_exists("on_space_pressed");
+            nerve->call("on_space_pressed");
         }
 
         const bool upside_down = host->key_down(input_key_t::v);
@@ -199,9 +199,9 @@ void system_t::run()
                 false
             );
             swordmaster_array[i].x += swordmaster_array[i].dx;
-            if (swordmaster_array[i].x < 1 || swordmaster_array[i].x > (320 - 16)) swordmaster_array[i].dx = -swordmaster_array[i].dx;
+            if (swordmaster_array[i].x < 1 || swordmaster_array[i].x > (PIXELS_PER_SCANLINE - 16)) swordmaster_array[i].dx = -swordmaster_array[i].dx;
             swordmaster_array[i].y += swordmaster_array[i].dy;
-            if (swordmaster_array[i].y < 1 || swordmaster_array[i].y > (180 - 16)) swordmaster_array[i].dy = -swordmaster_array[i].dy;
+            if (swordmaster_array[i].y < 1 || swordmaster_array[i].y > (SCANLINES - 16)) swordmaster_array[i].dy = -swordmaster_array[i].dy;
         }
         
         // do checkerboard
@@ -234,6 +234,8 @@ void system_t::run()
         hydra.dst_x = 96;
         hydra.dst_y = 64;
         vdc->blit_sprite(&hydra);
+
+        nerve->call("tick");
 
         host->video_update_screen(vdc->buffer.data(), r, g, b);
     }
