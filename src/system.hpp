@@ -41,6 +41,9 @@ public:
     vdc_t   *vdc;
 
     void run();
+
+    uint32_t alloc_ptr = RAM_HEAP_START;
+    uint32_t bump(uint32_t size, uint32_t align = 16);
 };
 
 #endif // SYSTEM_HPP

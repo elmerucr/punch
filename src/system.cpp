@@ -24,7 +24,7 @@ constexpr uint8_t hydra_data[] = {
 // 16x16 Heroine with a Sword (0x00 = transparent, 0x01..0x0F = dark to bright greyscale)
 // [0..255]: facing front, sword on right (sprite_id 0)
 // [256..511]: facing back, sword on right (sprite_id 1)
-constexpr uint8_t swordmaster[16 * 32] = {
+constexpr uint8_t swordmaster_data[16 * 32] = {
     0x00, 0x00, 0x00, 0x04, 0x05, 0x05, 0x05, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // Row 0: Top of hair
     0x00, 0x00, 0x04, 0x07, 0x08, 0x08, 0x07, 0x05, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0f, 0x00, // Row 1: Hair & sword tip
     0x00, 0x04, 0x0c, 0x0d, 0x0d, 0x0d, 0x0c, 0x06, 0x04, 0x00, 0x00, 0x00, 0x00, 0x0e, 0x0f, 0x00, // Row 2: Headband & blade
@@ -92,27 +92,33 @@ system_t::~system_t()
 
 void system_t::run()
 {
-    std::memcpy(ram.data() + 0x30000, swordmaster, sizeof(swordmaster));
+    sprite_t swordmaster = {
+        .gfx_addr = bump(sizeof(swordmaster_data))
+    };
+    std::printf("Swordmaster: %08x\n", swordmaster.gfx_addr);
+    std::memcpy(ram.data() + swordmaster.gfx_addr, swordmaster_data, sizeof(swordmaster_data));
 
     sprite_t hero_girl = {
-        .gfx_addr = 0x30200,
+        .gfx_addr = bump(sizeof(hero)),
         .dst_x = 155,
         .dst_y = 149,
         .sprite_w = 10,
         .sprite_h = 31,
         .sprite_id = 0
     };
+    std::printf("Hero girl: %08x\n", hero_girl.gfx_addr);
     std::memcpy(ram.data() + hero_girl.gfx_addr, hero, sizeof(hero));
 
     sprite_t hydra = {
-        .gfx_addr = 0x30400,
+        .gfx_addr = bump(sizeof(hydra_data)),
         .dst_x = 96,
         .dst_y = 64,
         .sprite_w = 19,
         .sprite_h = 20,
         .sprite_id = 0
     };
-    std::memcpy(ram.data() + 0x30400, hydra_data, sizeof(hydra_data));
+    std::printf("Hydra: %08x\n", hydra.gfx_addr);
+    std::memcpy(ram.data() + hydra.gfx_addr, hydra_data, sizeof(hydra_data));
 
     typedef struct {
         int x;
@@ -152,18 +158,14 @@ void system_t::run()
 	end_of_frame_time = std::chrono::steady_clock::now();
 
     while (running) {
-        if (host->events_process_events() == QUIT_EVENT) {
-            running = false;
-        }
 
-        if (host->key_pressed(input_key_t::space)) {
-            nerve->call("on_space_pressed");
-        }
+        if (host->events_process_events() == QUIT_EVENT) running = false;
+        if (host->key_pressed(input_key_t::space)) nerve->call("on_space_pressed");
 
-        const bool upside_down = host->key_down(input_key_t::v);
-        const bool hor_flip    = host->key_down(input_key_t::h);
-        const bool hor_double  = host->key_down(input_key_t::x);
-        const bool ver_double  = host->key_down(input_key_t::y);
+        const bool ver_flip   = host->key_down(input_key_t::v);
+        const bool hor_flip   = host->key_down(input_key_t::h);
+        const bool hor_double = host->key_down(input_key_t::x);
+        const bool ver_double = host->key_down(input_key_t::y);
 
         if (host->key_down(input_key_t::right)) hero_girl.dst_x++;
         if (host->key_down(input_key_t::left))  hero_girl.dst_x--;
@@ -177,33 +179,35 @@ void system_t::run()
             136, y,
             3,3,
             hor_flip,
-            upside_down,
+            ver_flip,
             hor_double,
             ver_double,
             false,
             true,
-            0x30000,
-            16,16
+            swordmaster.gfx_addr,
+            16,
+            16
         );
         vdc->blit_tilemap(
             0x000080,
             184, -y,
             3,3,
             hor_flip,
-            upside_down,
+            ver_flip,
             hor_double,
             ver_double,
             false,
             true,
-            0x30000,
-            16,16
+            swordmaster.gfx_addr,
+            16,
+            16
         );
         x++; y++;
         if (x == 48) { x = -48; y = -48; }
 
         for (int i = 0; i < 100; i++) {
             vdc->blit_sprite(
-                0x30000,
+                swordmaster.gfx_addr,
                 swordmaster_array[i].x,
                 swordmaster_array[i].y,
                 16,
@@ -239,10 +243,8 @@ void system_t::run()
         );
 
         // hero girl
-        //hero_girl.dst_x = hero_x;
-        //hero_girl.dst_y = hero_y;
         hero_girl.flip_x = hor_flip;
-        hero_girl.flip_y = upside_down;
+        hero_girl.flip_y = ver_flip;
         hero_girl.double_x = hor_double;
         hero_girl.double_y = ver_double;
         vdc->blit_sprite(&hero_girl);
@@ -273,4 +275,23 @@ void system_t::run()
 
         host->video_update_screen(vdc->buffer.data(), r, g, b);
     }
+}
+
+uint32_t system_t::bump(uint32_t size, uint32_t align)
+{
+    if (size == 0) {
+        return RAM_INVALID_ADDR;
+    }
+
+    // Ensure alignment is a non-zero power of two; fall back to 1 if not.
+    const uint32_t mask = (align > 0 && (align & (align - 1)) == 0) ? (align - 1) : 0;
+    const uint64_t aligned_addr = (static_cast<uint64_t>(alloc_ptr) + mask) & ~static_cast<uint64_t>(mask);
+    const uint64_t end_addr = aligned_addr + static_cast<uint64_t>(size);
+
+    if (end_addr > static_cast<uint64_t>(RAM_SIZE)) {
+        return RAM_INVALID_ADDR;
+    }
+
+    alloc_ptr = static_cast<uint32_t>(end_addr);
+    return static_cast<uint32_t>(aligned_addr);
 }

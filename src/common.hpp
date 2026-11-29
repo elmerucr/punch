@@ -17,7 +17,10 @@ constexpr const char *HYDRA_DATE = "1129";
 // ---------------------------------------------------------------------
 //
 // ---------------------------------------------------------------------
-constexpr uint32_t RAM_SIZE       = 0x1000000;
+constexpr uint32_t RAM_SIZE = 0x1000000;
+static constexpr uint32_t RAM_HEAP_START = 0x0020000;
+static constexpr uint32_t RAM_INVALID_ADDR = 0xFFFFFFFFu;
+
 constexpr int PIXELS_PER_SCANLINE = 320;
 constexpr int SCANLINES           = 180;
 constexpr int FPS                 = 60;
