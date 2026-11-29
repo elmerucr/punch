@@ -11,13 +11,16 @@
 // ---------------------------------------------------------------------
 // Version information
 // ---------------------------------------------------------------------
-#define HYDRA_YEAR 2026
-#define HYDRA_DATE 1129
+constexpr const char *HYDRA_YEAR = "2026";
+constexpr const char *HYDRA_DATE = "1129";
 
-#define RAM_SIZE            0x1000000
-#define PIXELS_PER_SCANLINE 320
-#define SCANLINES           180
-#define FPS                 60
+// ---------------------------------------------------------------------
+//
+// ---------------------------------------------------------------------
+constexpr uint32_t RAM_SIZE       = 0x1000000;
+constexpr int PIXELS_PER_SCANLINE = 320;
+constexpr int SCANLINES           = 180;
+constexpr int FPS                 = 60;
 
 // Using Atari GTIA colors of https://lospec.com/palette-list/atari-8-bit-family-gtia
 inline constexpr uint32_t palette[256] = {
@@ -55,4 +58,4 @@ inline constexpr uint32_t palette[256] = {
     0xffa4921a, 0xffb2a02b, 0xffc7b43d, 0xffd8c64e, 0xffead760, 0xfff6e46f, 0xfffffa84, 0xffffff99
 };
 
-#endif
+#endif // COMMON_HPP

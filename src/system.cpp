@@ -60,12 +60,13 @@ constexpr uint8_t swordmaster[16 * 32] = {
     0x00, 0x01, 0x02, 0x02, 0x00, 0x00, 0x02, 0x02, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00  // Row 15 (back): Boot soles
 };
 
-system_t::system_t()
+// Initializes virtual RAM with `RAM_SIZE` zero-initialized bytes.
+system_t::system_t() : ram (RAM_SIZE, 0)
 {
 	system_start_time = std::chrono::steady_clock::now();
 
 	//printf("hydra %i.%i (C)2026-%i elmerucr\n",
-	printf("hydra %i.%i (C)%i elmerucr\n",
+	printf("hydra %s.%s (C)%s elmerucr\n",
 	       HYDRA_YEAR,
 	       HYDRA_DATE,
 	       HYDRA_YEAR
@@ -73,7 +74,7 @@ system_t::system_t()
 
     host = new host_t();
     nerve = new nerve_t(this);
-    vdc = new vdc_t();
+    vdc = new vdc_t(ram.data());
 
     r = 0;
     g = 0;
@@ -91,7 +92,7 @@ system_t::~system_t()
 
 void system_t::run()
 {
-    std::memcpy(vdc->ram.data() + 0x30000, swordmaster, sizeof(swordmaster));
+    std::memcpy(ram.data() + 0x30000, swordmaster, sizeof(swordmaster));
 
     sprite_t hero_girl = {
         .gfx_addr = 0x30200,
@@ -101,7 +102,7 @@ void system_t::run()
         .sprite_h = 31,
         .sprite_id = 0
     };
-    std::memcpy(vdc->ram.data() + hero_girl.gfx_addr, hero, sizeof(hero));
+    std::memcpy(ram.data() + hero_girl.gfx_addr, hero, sizeof(hero));
 
     sprite_t hydra = {
         .gfx_addr = 0x30400,
@@ -111,7 +112,7 @@ void system_t::run()
         .sprite_h = 20,
         .sprite_id = 0
     };
-    std::memcpy(vdc->ram.data() + 0x30400, hydra_data, sizeof(hydra_data));
+    std::memcpy(ram.data() + 0x30400, hydra_data, sizeof(hydra_data));
 
     typedef struct {
         int x;
@@ -130,18 +131,18 @@ void system_t::run()
     }
 
     for (int i = 0; i < 64; i++) {
-        vdc->ram[0x000000 + i] = 0x18;
-        vdc->ram[0x000040 + i] = 0x45;
+        ram[0x000000 + i] = 0x18;
+        ram[0x000040 + i] = 0x45;
     }
-    vdc->ram[0x80] = 0;
-    vdc->ram[0x81] = 1;
-    vdc->ram[0x82] = 0;
-    vdc->ram[0x83] = 1;
-    vdc->ram[0x84] = 0;
-    vdc->ram[0x85] = 1;
-    vdc->ram[0x86] = 0;
-    vdc->ram[0x87] = 1;
-    vdc->ram[0x88] = 0;
+    ram[0x80] = 0;
+    ram[0x81] = 1;
+    ram[0x82] = 0;
+    ram[0x83] = 1;
+    ram[0x84] = 0;
+    ram[0x85] = 1;
+    ram[0x86] = 0;
+    ram[0x87] = 1;
+    ram[0x88] = 0;
 
     int16_t x = -48;
     int16_t y = -48;

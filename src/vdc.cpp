@@ -7,6 +7,8 @@
 
 #include "vdc.hpp"
 
+#include <cstdlib>
+
 void vdc_t::clear(uint8_t color)
 {
     // Fast bulk fill of the entire indexed framebuffer with `color`.
@@ -96,7 +98,7 @@ void vdc_t::blit_sprite(
     //      - Applying `(sprite_w - 1) - unflipped_sx` / `(sprite_h - 1) - unflipped_sy`
     //        mirrors around the full sprite dimensions, keeping clipped edges
     //        aligned with the flipped sprite's opposite side.
-    const uint8_t* __restrict sprite_base = ram.data() + gfx_addr;
+    const uint8_t* __restrict sprite_base = ram + gfx_addr;
     uint8_t* __restrict dst_row = buffer.data() + (dst_y * PIXELS_PER_SCANLINE) + dst_x;
 
     for (int dy = 0; dy < h_clip; ++dy) {

@@ -9,7 +9,7 @@
 #define VDC_HPP
 
 #include <array>
-#include <vector>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 
@@ -17,7 +17,7 @@
 
 // POD-style descriptor bundling a sprite's source location in `ram`,
 // destination screen coordinates, frame dimensions and index, and flip/2x-scale
-// flags for convenient passing and reuse (including future Lua bindings).
+// flags for convenient passing and reuse (including Lua bindings).
 struct sprite_t {
     uint32_t gfx_addr;
     int16_t  dst_x;
@@ -31,24 +31,23 @@ struct sprite_t {
     bool     double_y;
 };
 
-
 // Virtual Display Controller (VDC) for the hydra engine.
 // Manages the indexed framebuffer (`buffer`, 320x180 by default via
-// PIXELS_PER_SCANLINE x SCANLINES) and main system memory (`ram`),
-// providing screen clearing, clipped/flipped/2x-scaled sprite blitting,
-// and tilemap rendering built on top of `blit_sprite`.
+// PIXELS_PER_SCANLINE x SCANLINES) and reads virtual RAM through a
+// non-owning pointer supplied by `system_t`, providing screen clearing,
+// sprite/tilemap blitting, and pixel/line primitives.
 class vdc_t {
+private:
+    // Non-owning pointer to `system_t::ram` (`RAM_SIZE` bytes).
+    uint8_t *ram;
+
 public:
+    explicit vdc_t(uint8_t *r) : ram(r) {}
+
     // 64-byte aligned indexed pixel framebuffer (palette indices 0x00..0xFF).
-    // Pixel value 0x00 is treated as transparent during blitting.
+    // In `blit_sprite`, index `0x00` is transparent; `pset` and `line`
+    // treat `0x00` as an opaque palette index (index 0).
     alignas(64) std::array<uint8_t, PIXELS_PER_SCANLINE * SCANLINES> buffer;
-
-    // 64-byte aligned virtual RAM holding tilemaps, sprite sheets, and
-    // general data addressed by byte offsets (`0 .. RAM_SIZE - 1`).
-    alignas(64) std::vector<uint8_t> ram;
-
-    // Initializes virtual RAM with `RAM_SIZE` zero-initialized bytes.
-    vdc_t() : ram (RAM_SIZE, 0) {}
 
     // Fills the entire display framebuffer with a single palette index `color`.
     void clear(uint8_t color);
@@ -84,7 +83,6 @@ public:
 
     // Convenience overload that unpacks a `sprite_t` descriptor pointer and
     // forwards its fields directly to the explicit `blit_sprite` implementation.
-    // Assumes `s` is non-null.
     inline void blit_sprite(sprite_t *s) {
         if (!s) return;
         blit_sprite(
@@ -124,16 +122,17 @@ public:
         bool     double_y,
         bool     repeat_x,
         bool     repeat_y,
-
         uint32_t gfx_addr,
         uint8_t  sprite_w,
         uint8_t  sprite_h
     );
 
-    // Renders a point onto the buffer, 0x00 doesn't code for transparency
-    // but for index 0x00 (which is black).
+    // Writes palette index `col` (including `0x00`) at `(x, y)` if within
+    // `[0, PIXELS_PER_SCANLINE) x [0, SCANLINES)`.
     void pset(int16_t x, int16_t y, uint8_t col);
 
+    // Draws a line from `(x0, y0)` to `(x1, y1)` in palette index `col`
+    // using Bresenham's algorithm and `pset` for bounds clipping.
     void line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t col);
 };
 

@@ -8,20 +8,27 @@
 #ifndef SYSTEM_HPP
 #define SYSTEM_HPP
 
+#include <chrono>
+#include <cstdint>
+#include <vector>
+
+#include "common.hpp"
+
 class host_t;
 class nerve_t;
 class vdc_t;
 
 class system_t {
 private:
-	std::chrono::time_point<std::chrono::steady_clock> system_start_time;
-	std::chrono::time_point<std::chrono::steady_clock> end_of_frame_time;
-
-
-
+    std::chrono::time_point<std::chrono::steady_clock> system_start_time;
+    std::chrono::time_point<std::chrono::steady_clock> end_of_frame_time;
     bool running;
 
 public:
+    // 64-byte aligned virtual RAM holding tilemaps, sprite sheets, and
+    // general data addressed by byte offsets (`0 .. RAM_SIZE - 1`).
+    alignas(64) std::vector<uint8_t> ram;
+
     system_t();
     ~system_t();
 
