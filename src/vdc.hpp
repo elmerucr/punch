@@ -11,7 +11,6 @@
 #include <array>
 #include <vector>
 #include <cstdint>
-#include <cstddef>
 #include <cstring>
 
 #include "common.hpp"

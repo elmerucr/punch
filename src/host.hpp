@@ -34,6 +34,7 @@ enum class input_key_t : uint8_t {
     h,
     x,
     y,
+    s,
     count
 };
 
@@ -52,17 +53,17 @@ private:
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_current;
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_previous;
 
-    void update_key_current();
-
 public:
     host_t();
     ~host_t();
 
     bool video_init();
     void video_shutdown();
+    void video_toggle_fullscreen();
     void video_update_screen(const uint8_t *buffer, uint8_t bg_r, uint8_t bg_g, uint8_t bg_b);
 
     enum events_output_state events_process_events();
+    void events_wait_until_key_released(SDL_Scancode key);
 
     bool key_down(input_key_t key) const;
     bool key_pressed(input_key_t key) const;

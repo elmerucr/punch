@@ -8,7 +8,7 @@
 #include "host.hpp"
 
 #include <iostream>
-#include <cstdio>
+#include <thread>
 
 namespace {
 
@@ -147,52 +147,51 @@ void host_t::video_shutdown()
     }
 }
 
-void host_t::update_key_current()
-{
-    const bool *sdl_keys = SDL_GetKeyboardState(nullptr);
-    if (!sdl_keys) {
-        key_current.fill(false);
-        return;
-    }
-
-    key_current[key_index(input_key_t::alt)]   = sdl_keys[SDL_SCANCODE_LALT] || sdl_keys[SDL_SCANCODE_RALT];
-    key_current[key_index(input_key_t::up)]    = sdl_keys[SDL_SCANCODE_UP];
-    key_current[key_index(input_key_t::down)]  = sdl_keys[SDL_SCANCODE_DOWN];
-    key_current[key_index(input_key_t::left)]  = sdl_keys[SDL_SCANCODE_LEFT];
-    key_current[key_index(input_key_t::right)] = sdl_keys[SDL_SCANCODE_RIGHT];
-    key_current[key_index(input_key_t::space)] = sdl_keys[SDL_SCANCODE_SPACE];
-    key_current[key_index(input_key_t::f)]     = sdl_keys[SDL_SCANCODE_F];
-    key_current[key_index(input_key_t::v)]     = sdl_keys[SDL_SCANCODE_V];
-    key_current[key_index(input_key_t::h)]     = sdl_keys[SDL_SCANCODE_H];
-    key_current[key_index(input_key_t::x)]     = sdl_keys[SDL_SCANCODE_X];
-    key_current[key_index(input_key_t::y)]     = sdl_keys[SDL_SCANCODE_Y];
-}
-
 enum events_output_state host_t::events_process_events()
 {
     enum events_output_state return_value = NO_EVENT;
 
-    key_previous = key_current;
-
-    update_key_current();
-
     SDL_Event event;
-
-	//bool alt_pressed = sdl_keyboard_state[SDL_SCANCODE_LALT] || sdl_keyboard_state[SDL_SCANCODE_RALT];
-
     while (SDL_PollEvent(&event)) {
-		switch(event.type) {
-			case SDL_EVENT_KEY_DOWN:
-				return_value = KEYPRESS_EVENT;
-			    if (key_pressed(input_key_t::f) && key_down(input_key_t::alt)) {
-					//events_wait_until_key_released(SDL_SCANCODE_F);
-					//video_toggle_fullscreen();
-                    printf("f\n");
-                }
+        switch (event.type) {
+            case SDL_EVENT_KEY_DOWN:
+                return_value = KEYPRESS_EVENT;
                 break;
             case SDL_EVENT_QUIT:
                 return_value = QUIT_EVENT;
                 break;
+        }
+    }
+
+    key_previous = key_current;
+
+    const bool *sdl_keys = SDL_GetKeyboardState(nullptr);
+    if (!sdl_keys) {
+        key_current.fill(false);
+    } else {
+        key_current[key_index(input_key_t::alt)]   = sdl_keys[SDL_SCANCODE_LALT] || sdl_keys[SDL_SCANCODE_RALT];
+        key_current[key_index(input_key_t::up)]    = sdl_keys[SDL_SCANCODE_UP];
+        key_current[key_index(input_key_t::down)]  = sdl_keys[SDL_SCANCODE_DOWN];
+        key_current[key_index(input_key_t::left)]  = sdl_keys[SDL_SCANCODE_LEFT];
+        key_current[key_index(input_key_t::right)] = sdl_keys[SDL_SCANCODE_RIGHT];
+        key_current[key_index(input_key_t::space)] = sdl_keys[SDL_SCANCODE_SPACE];
+        key_current[key_index(input_key_t::f)]     = sdl_keys[SDL_SCANCODE_F];
+        key_current[key_index(input_key_t::v)]     = sdl_keys[SDL_SCANCODE_V];
+        key_current[key_index(input_key_t::h)]     = sdl_keys[SDL_SCANCODE_H];
+        key_current[key_index(input_key_t::s)]     = sdl_keys[SDL_SCANCODE_S];
+        key_current[key_index(input_key_t::x)]     = sdl_keys[SDL_SCANCODE_X];
+        key_current[key_index(input_key_t::y)]     = sdl_keys[SDL_SCANCODE_Y];
+    }
+
+    if (key_down(input_key_t::alt)) {
+        if (key_pressed(input_key_t::f)) {
+            events_wait_until_key_released(SDL_SCANCODE_F);
+            video_toggle_fullscreen();
+        } 
+        if (key_pressed(input_key_t::s)) {
+            events_wait_until_key_released(SDL_SCANCODE_S);
+            std::cout << "scanlines!" << std::endl;
+            video_scanlines = !video_scanlines;
         }
     }
 
@@ -268,4 +267,21 @@ void host_t::video_update_screen(const uint8_t *buffer, uint8_t bg_r, uint8_t bg
 
     SDL_RenderTexture(video_renderer, video_texture, nullptr, nullptr);
     SDL_RenderPresent(video_renderer);
+}
+
+void host_t::video_toggle_fullscreen()
+{
+	bool video_fullscreen = (SDL_GetWindowFlags(video_window) & SDL_WINDOW_FULLSCREEN);
+	SDL_SetWindowFullscreen(video_window, !video_fullscreen);
+}
+
+void host_t::events_wait_until_key_released(SDL_Scancode key)
+{
+	SDL_Event event;
+	bool wait = true;
+	while (wait) {
+	    SDL_PollEvent(&event);
+	    if ((event.type == SDL_EVENT_KEY_UP) && (event.key.scancode == key)) wait = false;
+	    std::this_thread::sleep_for(std::chrono::microseconds(40000));
+	}
 }
