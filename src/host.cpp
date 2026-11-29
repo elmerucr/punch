@@ -178,6 +178,7 @@ enum events_output_state host_t::events_process_events()
         key_current[key_index(input_key_t::f)]     = sdl_keys[SDL_SCANCODE_F];
         key_current[key_index(input_key_t::v)]     = sdl_keys[SDL_SCANCODE_V];
         key_current[key_index(input_key_t::h)]     = sdl_keys[SDL_SCANCODE_H];
+        key_current[key_index(input_key_t::q)]     = sdl_keys[SDL_SCANCODE_Q];
         key_current[key_index(input_key_t::s)]     = sdl_keys[SDL_SCANCODE_S];
         key_current[key_index(input_key_t::x)]     = sdl_keys[SDL_SCANCODE_X];
         key_current[key_index(input_key_t::y)]     = sdl_keys[SDL_SCANCODE_Y];
@@ -187,10 +188,13 @@ enum events_output_state host_t::events_process_events()
         if (key_pressed(input_key_t::f)) {
             events_wait_until_key_released(SDL_SCANCODE_F);
             video_toggle_fullscreen();
-        } 
+        }
+        if (key_pressed(input_key_t::q)) {
+            events_wait_until_key_released(SDL_SCANCODE_Q);
+            return_value = QUIT_EVENT;
+        }
         if (key_pressed(input_key_t::s)) {
             events_wait_until_key_released(SDL_SCANCODE_S);
-            std::cout << "scanlines!" << std::endl;
             video_scanlines = !video_scanlines;
         }
     }

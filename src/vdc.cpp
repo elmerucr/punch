@@ -219,3 +219,34 @@ void vdc_t::pset(int16_t x, int16_t y, uint8_t col)
     }
     buffer[(static_cast<std::size_t>(y) * PIXELS_PER_SCANLINE) + static_cast<std::size_t>(x)] = col;
 }
+
+void vdc_t::line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t col)
+{
+    int x = x0;
+    int y = y0;
+
+    const int dx = std::abs(static_cast<int>(x1) - static_cast<int>(x0));
+    const int dy = std::abs(static_cast<int>(y1) - static_cast<int>(y0));
+    const int sx = (x0 < x1) ? 1 : -1;
+    const int sy = (y0 < y1) ? 1 : -1;
+
+    int err = dx - dy;
+
+    while (true) {
+        pset(static_cast<int16_t>(x), static_cast<int16_t>(y), col);
+
+        if (x == x1 && y == y1) {
+            break;
+        }
+
+        const int e2 = 2 * err;
+        if (e2 > -dy) {
+            err -= dy;
+            x += sx;
+        }
+        if (e2 < dx) {
+            err += dx;
+            y += sy;
+        }
+    }
+}

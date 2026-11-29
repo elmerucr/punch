@@ -34,6 +34,7 @@ enum class input_key_t : uint8_t {
     h,
     x,
     y,
+    q,
     s,
     count
 };
@@ -41,15 +42,16 @@ enum class input_key_t : uint8_t {
 class host_t {
 private:
     // video related
-    SDL_Window   *video_window;
-    SDL_Renderer *video_renderer;
-    SDL_Texture  *video_texture;
+    SDL_Window           *video_window;
+    SDL_Renderer         *video_renderer;
+    SDL_Texture          *video_texture;
     alignas(64) uint32_t video_blend_lut[256][256];
-    void video_init_blend_lut();
-    uint8_t video_texture_bytes_per_pixel;
-    bool    video_scanlines;
-    uint8_t video_scanlines_alpha;
+    void                 video_init_blend_lut();
+    uint8_t              video_texture_bytes_per_pixel;
+    bool                 video_scanlines;
+    uint8_t              video_scanlines_alpha;
 
+    // event related
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_current;
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_previous;
 

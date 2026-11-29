@@ -133,6 +133,8 @@ public:
     // Renders a point onto the buffer, 0x00 doesn't code for transparency
     // but for index 0x00 (which is black).
     void pset(int16_t x, int16_t y, uint8_t col);
+
+    void line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t col);
 };
 
 #endif // VDC_HPP

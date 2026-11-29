@@ -17,6 +17,7 @@ private:
     lua_State *L;
     system_t  *sys;
 
+    static int l_line(lua_State *L);
     static int l_pset(lua_State *L);
     static int l_set_bg_color(lua_State *L);
 

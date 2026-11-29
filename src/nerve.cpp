@@ -14,6 +14,22 @@
 #include "system.hpp"
 #include "vdc.hpp"
 
+int nerve_t::l_line(lua_State *L)
+{
+    auto *sys = static_cast<system_t *>(lua_touserdata(L, lua_upvalueindex(1)));
+    if (!sys) return 0;
+
+    const int16_t x0 = static_cast<int16_t>(luaL_checkinteger(L, 1));
+    const int16_t y0 = static_cast<int16_t>(luaL_checkinteger(L, 2));
+    const int16_t x1 = static_cast<int16_t>(luaL_checkinteger(L, 3));
+    const int16_t y1 = static_cast<int16_t>(luaL_checkinteger(L, 4));
+    const uint8_t col = static_cast<uint8_t>(luaL_checkinteger(L, 5));
+
+    sys->vdc->line(x0, y0, x1, y1, col);
+
+    return 0;
+}
+
 int nerve_t::l_pset(lua_State *L)
 {
     auto *sys = static_cast<system_t *>(lua_touserdata(L, lua_upvalueindex(1)));
@@ -58,6 +74,10 @@ nerve_t::nerve_t(system_t *owner)
     std::cout << "[nerve] Release: " << LUA_RELEASE << "\n";
 
     lua_pushlightuserdata(L, sys);
+    lua_pushcclosure(L, l_line, 1);
+    lua_setglobal(L, "line");
+
+    lua_pushlightuserdata(L, sys);
     lua_pushcclosure(L, l_pset, 1);
     lua_setglobal(L, "pset");
 
@@ -83,6 +103,7 @@ nerve_t::nerve_t(system_t *owner)
           for i = 10, 20 do
             pset(i, i, 0xd8)
           end
+          line(0, 179, 319, 0, 0x56)
         end
     )lua");
 }
