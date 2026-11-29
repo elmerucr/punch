@@ -8,10 +8,16 @@
 #ifndef COMMON_HPP
 #define COMMON_HPP
 
-#define RAM_SIZE    0x1000000
+// ---------------------------------------------------------------------
+// Version information
+// ---------------------------------------------------------------------
+#define HYDRA_YEAR 2026
+#define HYDRA_DATE 1129
 
-#define PIXELS_PER_SCANLINE   320
-#define SCANLINES  180
+#define RAM_SIZE            0x1000000
+#define PIXELS_PER_SCANLINE 320
+#define SCANLINES           180
+#define FPS                 60
 
 // Using Atari GTIA colors of https://lospec.com/palette-list/atari-8-bit-family-gtia
 inline constexpr uint32_t palette[256] = {

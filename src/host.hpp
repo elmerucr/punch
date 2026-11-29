@@ -14,8 +14,6 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
-#include "common.hpp"
-
 enum events_output_state {
 	QUIT_EVENT = -1,
 	NO_EVENT = 0,
@@ -44,29 +42,31 @@ private:
     // video related
     SDL_Window           *video_window;
     SDL_Renderer         *video_renderer;
+	bool                 video_vsync;
     SDL_Texture          *video_texture;
+    int	                 video_scaling{1};
     alignas(64) uint32_t video_blend_lut[256][256];
-    void                 video_init_blend_lut();
     uint8_t              video_texture_bytes_per_pixel;
     bool                 video_scanlines;
     uint8_t              video_scanlines_alpha;
+    void                 video_init_blend_lut();
+    bool                 video_init();
+    void                 video_shutdown();
+    void                 video_toggle_fullscreen();
 
     // event related
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_current;
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_previous;
+    void events_wait_until_key_released(SDL_Scancode key);
 
 public:
     host_t();
     ~host_t();
 
-    bool video_init();
-    void video_shutdown();
-    void video_toggle_fullscreen();
     void video_update_screen(const uint8_t *buffer, uint8_t bg_r, uint8_t bg_g, uint8_t bg_b);
+    inline bool video_vsync_disabled() { return !video_vsync; }
 
     enum events_output_state events_process_events();
-    void events_wait_until_key_released(SDL_Scancode key);
-
     bool key_down(input_key_t key) const;
     bool key_pressed(input_key_t key) const;
     bool key_released(input_key_t key) const;

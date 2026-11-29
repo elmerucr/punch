@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------
 
 #include <iostream>
+#include <thread>
 #include "system.hpp"
 #include "host.hpp"
 #include "nerve.hpp"
@@ -61,6 +62,15 @@ constexpr uint8_t swordmaster[16 * 32] = {
 
 system_t::system_t()
 {
+	system_start_time = std::chrono::steady_clock::now();
+
+	//printf("hydra %i.%i (C)2026-%i elmerucr\n",
+	printf("hydra %i.%i (C)%i elmerucr\n",
+	       HYDRA_YEAR,
+	       HYDRA_DATE,
+	       HYDRA_YEAR
+	);
+
     host = new host_t();
     nerve = new nerve_t(this);
     vdc = new vdc_t();
@@ -75,6 +85,8 @@ system_t::~system_t()
     delete vdc;
     delete nerve;
     delete host;
+
+	printf("[hydra] %.2f seconds running time\n", (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - system_start_time).count() / 1000);
 }
 
 void system_t::run()
@@ -83,6 +95,8 @@ void system_t::run()
 
     sprite_t hero_girl = {
         .gfx_addr = 0x30200,
+        .dst_x = 155,
+        .dst_y = 149,
         .sprite_w = 10,
         .sprite_h = 31,
         .sprite_id = 0
@@ -91,7 +105,9 @@ void system_t::run()
 
     sprite_t hydra = {
         .gfx_addr = 0x30400,
-        .sprite_w = 20,
+        .dst_x = 96,
+        .dst_y = 64,
+        .sprite_w = 19,
         .sprite_h = 20,
         .sprite_id = 0
     };
@@ -130,10 +146,9 @@ void system_t::run()
     int16_t x = -48;
     int16_t y = -48;
 
-    int16_t hero_x = 155;
-    int16_t hero_y = 149;
-
     running = true;
+
+	end_of_frame_time = std::chrono::steady_clock::now();
 
     while (running) {
         if (host->events_process_events() == QUIT_EVENT) {
@@ -149,11 +164,11 @@ void system_t::run()
         const bool hor_double  = host->key_down(input_key_t::x);
         const bool ver_double  = host->key_down(input_key_t::y);
 
-        if (host->key_down(input_key_t::right)) hero_x++;
-        if (host->key_down(input_key_t::left))  hero_x--;
-        if (host->key_down(input_key_t::up))    hero_y--;
-        if (host->key_down(input_key_t::down))  hero_y++;   
-        
+        if (host->key_down(input_key_t::right)) hero_girl.dst_x++;
+        if (host->key_down(input_key_t::left))  hero_girl.dst_x--;
+        if (host->key_down(input_key_t::up))    hero_girl.dst_y--;
+        if (host->key_down(input_key_t::down))  hero_girl.dst_y++;
+
         vdc->clear(0x93);
 
         vdc->blit_tilemap(
@@ -203,7 +218,7 @@ void system_t::run()
             swordmaster_array[i].y += swordmaster_array[i].dy;
             if (swordmaster_array[i].y < 1 || swordmaster_array[i].y > (SCANLINES - 16)) swordmaster_array[i].dy = -swordmaster_array[i].dy;
         }
-        
+
         // do checkerboard
         vdc->blit_tilemap(
             0x000080,
@@ -223,19 +238,37 @@ void system_t::run()
         );
 
         // hero girl
-        hero_girl.dst_x = hero_x;
-        hero_girl.dst_y = hero_y;
+        //hero_girl.dst_x = hero_x;
+        //hero_girl.dst_y = hero_y;
         hero_girl.flip_x = hor_flip;
         hero_girl.flip_y = upside_down;
         hero_girl.double_x = hor_double;
         hero_girl.double_y = ver_double;
         vdc->blit_sprite(&hero_girl);
 
-        hydra.dst_x = 96;
-        hydra.dst_y = 64;
         vdc->blit_sprite(&hydra);
 
-        nerve->call("tick");
+        nerve->call("TICK");
+
+		// If vsync is enabled, the update screen function takes more
+		// time, i.e. it will return after a few milliseconds, exactly
+		// when vertical refresh is done. This will avoid tearing.
+		// There's no need then to let the system sleep with a
+		// calculated value. But we will still have to do a time
+		// measurement for estimation of idle time.
+		//
+		// When there's no vsync, sleep time is done manually.
+		if (host->video_vsync_disabled()) {
+		//if (host->video_vsync_disabled() || (stats->current_smoothed_framerate() > (FPS + 1))) {
+			end_of_frame_time += std::chrono::microseconds(1000000/FPS);
+			// If the next update is in the past, calculate a
+			// new update moment.
+			if (end_of_frame_time > std::chrono::steady_clock::now()) {
+				std::this_thread::sleep_until(end_of_frame_time);
+			} else {
+				end_of_frame_time = std::chrono::steady_clock::now();
+			}
+		}
 
         host->video_update_screen(vdc->buffer.data(), r, g, b);
     }

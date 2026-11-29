@@ -5,10 +5,11 @@
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
 
-#include "host.hpp"
-
 #include <iostream>
 #include <thread>
+
+#include "host.hpp"
+#include "common.hpp"
 
 namespace {
 
@@ -65,10 +66,39 @@ bool host_t::video_init()
         return false;
     }
 
+    // print the list of video backends
+    int num_video_drivers = SDL_GetNumVideoDrivers();
+    printf("[SDL] Display %d video backend(s) compiled into SDL: ", num_video_drivers);
+    for (int i=0; i<num_video_drivers; i++) {
+        printf(" \'%s\' ", SDL_GetVideoDriver(i));
+    }
+    printf("\n[SDL] Display now using backend '%s'\n", SDL_GetCurrentVideoDriver());
+
+	int num_displays = 0;
+	SDL_DisplayID *displays = SDL_GetDisplays(&num_displays);
+	printf("[SDL] Number of displays: %i\n", num_displays);
+	const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(*displays);
+	printf("[SDL] Desktop display mode: %ix%i\n", mode->w, mode->h);
+	if ((SCANLINES * mode->w / mode->h) > PIXELS_PER_SCANLINE) {
+		// display is wider than aspect ratio
+		video_scaling = mode->h / SCANLINES;
+		if ((mode->h % SCANLINES) == 0) {
+			video_scaling--;
+		}
+	} else {
+		video_scaling = mode->w / PIXELS_PER_SCANLINE;
+		if ((mode->w % PIXELS_PER_SCANLINE) == 0) {
+			video_scaling--;
+		}
+	}
+	SDL_free(displays);
+	if (video_scaling < 1) video_scaling = 1;
+    printf("[SDL] Video scaling will be %i time%s\n", video_scaling, (video_scaling == 1) ? "" : "s");
+
     video_window = SDL_CreateWindow(
         "hydra",
-        960,
-        540,
+        video_scaling * PIXELS_PER_SCANLINE,
+        video_scaling * SCANLINES,
         SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE
     );
     if (!video_window) {
@@ -95,8 +125,10 @@ bool host_t::video_init()
     int vsync = 0;
     SDL_GetRenderVSync(video_renderer, &vsync);
     if (vsync) {
+        video_vsync = true;
         std::printf("[SDL] vsync every %i frame(s)\n", vsync);
     } else {
+        video_vsync = false;
         std::printf("[SDL] vsync is off\n");
     }
 
@@ -188,6 +220,9 @@ enum events_output_state host_t::events_process_events()
         if (key_pressed(input_key_t::f)) {
             events_wait_until_key_released(SDL_SCANCODE_F);
             video_toggle_fullscreen();
+            // Prevent downstream systems from treating this F press as normal input
+            key_current[key_index(input_key_t::f)] = false;
+            key_previous[key_index(input_key_t::f)] = false;
         }
         if (key_pressed(input_key_t::q)) {
             events_wait_until_key_released(SDL_SCANCODE_Q);
@@ -196,6 +231,9 @@ enum events_output_state host_t::events_process_events()
         if (key_pressed(input_key_t::s)) {
             events_wait_until_key_released(SDL_SCANCODE_S);
             video_scanlines = !video_scanlines;
+            // Prevent downstream systems from treating this S press as normal input
+            key_current[key_index(input_key_t::s)] = false;
+            key_previous[key_index(input_key_t::s)] = false;
         }
     }
 
@@ -217,7 +255,7 @@ bool host_t::key_released(input_key_t key) const
 {
     const std::size_t idx = key_index(key);
     return !key_current[idx] && key_previous[idx];
-} 
+}
 
 void host_t::video_update_screen(const uint8_t *buffer, uint8_t bg_r, uint8_t bg_g, uint8_t bg_b)
 {

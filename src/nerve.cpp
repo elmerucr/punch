@@ -71,7 +71,7 @@ nerve_t::nerve_t(system_t *owner)
     }
 
     luaL_openlibs(L);
-    std::cout << "[nerve] Release: " << LUA_RELEASE << "\n";
+    std::cout << "[nerve] Using " << LUA_RELEASE << "\n";
 
     lua_pushlightuserdata(L, sys);
     lua_pushcclosure(L, l_line, 1);
@@ -99,7 +99,9 @@ nerve_t::nerve_t(system_t *owner)
           set_bg_color(r, g, b)
         end
 
-        function tick()
+        -- The name "TICK" is inspired by the standard callback functions
+        -- of TIC-80
+        function TICK()
           for i = 10, 20 do
             pset(i, i, 0xd8)
           end
