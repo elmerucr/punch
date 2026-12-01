@@ -17,6 +17,7 @@
 class host_t;
 class nerve_t;
 class vdc_t;
+struct sprite_t;
 
 class system_t {
 private:
@@ -44,6 +45,7 @@ public:
 
     uint32_t alloc_ptr = RAM_HEAP_START;
     uint32_t bump(uint32_t size, uint32_t align = 16);
+    bool load_sprite(sprite_t &sprite, const uint8_t *blob);
 };
 
 #endif // SYSTEM_HPP

@@ -21,10 +21,12 @@ constexpr uint8_t hydra_data[] = {
     #embed "hydra.bin"
 };
 
+// 10 bytes header
 // 16x16 Heroine with a Sword (0x00 = transparent, 0x01..0x0F = dark to bright greyscale)
 // [0..255]: facing front, sword on right (sprite_id 0)
 // [256..511]: facing back, sword on right (sprite_id 1)
-constexpr uint8_t swordmaster_data[16 * 32] = {
+constexpr uint8_t swordmaster_data[(16 * 32) + 10] = {
+    'h','y','d','r','a',0,16,0,16,2,
     0x00, 0x00, 0x00, 0x04, 0x05, 0x05, 0x05, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // Row 0: Top of hair
     0x00, 0x00, 0x04, 0x07, 0x08, 0x08, 0x07, 0x05, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0f, 0x00, // Row 1: Hair & sword tip
     0x00, 0x04, 0x0c, 0x0d, 0x0d, 0x0d, 0x0c, 0x06, 0x04, 0x00, 0x00, 0x00, 0x00, 0x0e, 0x0f, 0x00, // Row 2: Headband & blade
@@ -92,33 +94,21 @@ system_t::~system_t()
 
 void system_t::run()
 {
-    sprite_t swordmaster = {
-        .gfx_addr = bump(sizeof(swordmaster_data))
-    };
+    sprite_t swordmaster;
+    load_sprite(swordmaster, swordmaster_data);
     std::printf("Swordmaster: %08x\n", swordmaster.gfx_addr);
-    std::memcpy(ram.data() + swordmaster.gfx_addr, swordmaster_data, sizeof(swordmaster_data));
 
-    sprite_t hero_girl = {
-        .gfx_addr = bump(sizeof(hero)),
-        .dst_x = 155,
-        .dst_y = 149,
-        .sprite_w = 10,
-        .sprite_h = 31,
-        .sprite_id = 0
-    };
+    sprite_t hero_girl;
+    load_sprite(hero_girl, hero);
+    hero_girl.dst_x = 155;
+    hero_girl.dst_y = 149;
     std::printf("Hero girl: %08x\n", hero_girl.gfx_addr);
-    std::memcpy(ram.data() + hero_girl.gfx_addr, hero, sizeof(hero));
 
-    sprite_t hydra = {
-        .gfx_addr = bump(sizeof(hydra_data)),
-        .dst_x = 96,
-        .dst_y = 64,
-        .sprite_w = 19,
-        .sprite_h = 20,
-        .sprite_id = 0
-    };
+    sprite_t hydra;
+    load_sprite(hydra, hydra_data);
+    hydra.dst_x = 96;
+    hydra.dst_y = 64;
     std::printf("Hydra: %08x\n", hydra.gfx_addr);
-    std::memcpy(ram.data() + hydra.gfx_addr, hydra_data, sizeof(hydra_data));
 
     typedef struct {
         int x;
@@ -294,4 +284,61 @@ uint32_t system_t::bump(uint32_t size, uint32_t align)
 
     alloc_ptr = static_cast<uint32_t>(end_addr);
     return static_cast<uint32_t>(aligned_addr);
+}
+
+bool system_t::load_sprite(sprite_t &sprite, const uint8_t *blob)
+{
+    if (!blob) {
+        return false;
+    }
+
+    // Verify 5-byte ASCII magic signature "hydra"
+    if (blob[0] != 'h' || blob[1] != 'y' || blob[2] != 'd' || blob[3] != 'r' || blob[4] != 'a') {
+        return false;
+    }
+
+    // Big-endian uint16_t width and height, followed by uint8_t frame/tile count
+    const uint16_t w = static_cast<uint16_t>(
+        (static_cast<uint16_t>(blob[5]) << 8) | static_cast<uint16_t>(blob[6])
+    );
+    const uint16_t h = static_cast<uint16_t>(
+        (static_cast<uint16_t>(blob[7]) << 8) | static_cast<uint16_t>(blob[8])
+    );
+    const uint8_t count = blob[9];
+
+    if (w == 0 || h == 0 || count == 0 || w > 512 || h > 512) {
+        return false;
+    }
+
+    const std::size_t payload_size =
+        static_cast<std::size_t>(w) *
+        static_cast<std::size_t>(h) *
+        static_cast<std::size_t>(count);
+
+    if (payload_size > static_cast<std::size_t>(UINT32_MAX)) {
+        return false;
+    }
+
+    const uint32_t addr = bump(static_cast<uint32_t>(payload_size));
+    if (addr == RAM_INVALID_ADDR) {
+        return false;
+    }
+
+    std::memcpy(ram.data() + addr, blob + 10, payload_size);
+
+    sprite = {
+        .gfx_addr     = addr,
+        .dst_x        = 0,
+        .dst_y        = 0,
+        .sprite_w     = w,
+        .sprite_h     = h,
+        .sprite_id    = 0,
+        .sprite_count = count,
+        .flip_x       = false,
+        .flip_y       = false,
+        .double_x     = false,
+        .double_y     = false
+    };
+
+    return true;
 }

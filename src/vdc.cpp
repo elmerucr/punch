@@ -19,17 +19,24 @@ void vdc_t::blit_sprite(
     uint32_t gfx_addr,
     int16_t  dst_x,
     int16_t  dst_y,
-    uint8_t  sprite_w,
-    uint8_t  sprite_h,
+    uint16_t sprite_w,
+    uint16_t sprite_h,
     uint8_t  sprite_id,
     bool     flip_x,
     bool     flip_y,
     bool     double_x,
-    bool     double_y
+    bool     double_y,
+    uint8_t  sprite_count
 )
 {
+    if (!ram) return;
+
+    if (sprite_count > 0 && sprite_id >= sprite_count) {
+        return;
+    }
+
     // Compute rendered (post-scaling) dimensions in screen pixels.
-    // Using `int` avoids uint8_t overflow when doubling sizes up to 255 * 2.
+    // Using `int` avoids uint16_t overflow when doubling sizes up to MAX_SPRITE_WIDTH * 2
     const int scale_x = double_x ? 2 : 1;
     const int scale_y = double_y ? 2 : 1;
     const int draw_w  = static_cast<int>(sprite_w) * scale_x;
@@ -39,6 +46,7 @@ void vdc_t::blit_sprite(
     //    outside the visible framebuffer rectangle [0..PIXELS_PER_SCANLINE) x
     //    [0..SCANLINES).
     if (sprite_w == 0 || sprite_h == 0 ||
+        sprite_w > MAX_SPRITE_WIDTH || sprite_h > MAX_SPRITE_HEIGHT ||
         dst_x >= PIXELS_PER_SCANLINE || dst_y >= SCANLINES ||
         dst_x + draw_w <= 0 || dst_y + draw_h <= 0) {
         return;
@@ -137,12 +145,16 @@ void vdc_t::blit_tilemap(
     bool     repeat_y,
 
     uint32_t gfx_addr,
-    uint8_t  sprite_w,
-    uint8_t  sprite_h
+    uint16_t sprite_w,
+    uint16_t sprite_h
 )
 {
+    if (!ram) return;
+
     // Nothing to draw if either the map grid or an individual tile has a zero dimension.
-    if (map_w == 0 || map_h == 0 || sprite_w == 0 || sprite_h == 0) {
+    if (map_w == 0 || map_h == 0 || sprite_w == 0 || sprite_h == 0
+        || sprite_w > MAX_SPRITE_WIDTH || sprite_h > MAX_SPRITE_HEIGHT
+    ) {
         return;
     }
 

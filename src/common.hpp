@@ -24,9 +24,12 @@ constexpr uint32_t RAM_SIZE = 0x1000000;
 static constexpr uint32_t RAM_HEAP_START = 0x0020000;
 static constexpr uint32_t RAM_INVALID_ADDR = 0xFFFFFFFFu;
 
-constexpr int PIXELS_PER_SCANLINE = 320;
-constexpr int SCANLINES           = 180;
-constexpr int FPS                 = 60;
+inline constexpr int PIXELS_PER_SCANLINE = 320;
+inline constexpr int SCANLINES           = 180;
+inline constexpr int FPS                 = 60;
+
+inline constexpr uint16_t MAX_SPRITE_WIDTH  = 512;
+inline constexpr uint16_t MAX_SPRITE_HEIGHT = 512;
 
 // Using Atari GTIA colors of https://lospec.com/palette-list/atari-8-bit-family-gtia
 inline constexpr uint32_t palette[256] = {

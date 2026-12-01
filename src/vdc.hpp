@@ -22,9 +22,10 @@ struct sprite_t {
     uint32_t gfx_addr;
     int16_t  dst_x;
     int16_t  dst_y;
-    uint8_t  sprite_w;
-    uint8_t  sprite_h;
+    uint16_t sprite_w;
+    uint16_t sprite_h;
     uint8_t  sprite_id;
+    uint8_t  sprite_count;
     bool     flip_x;
     bool     flip_y;
     bool     double_x;
@@ -72,13 +73,14 @@ public:
         uint32_t gfx_addr,
         int16_t  dst_x,
         int16_t  dst_y,
-        uint8_t  sprite_w,
-        uint8_t  sprite_h,
+        uint16_t sprite_w,
+        uint16_t sprite_h,
         uint8_t  sprite_id,
         bool     flip_x,
         bool     flip_y,
         bool     double_x,
-        bool     double_y
+        bool     double_y,
+        uint8_t  sprite_count = 0
     );
 
     // Convenience overload that unpacks a `sprite_t` descriptor pointer and
@@ -95,7 +97,8 @@ public:
             s->flip_x,
             s->flip_y,
             s->double_x,
-            s->double_y
+            s->double_y,
+            s->sprite_count
         );
     }
 
@@ -123,8 +126,8 @@ public:
         bool     repeat_x,
         bool     repeat_y,
         uint32_t gfx_addr,
-        uint8_t  sprite_w,
-        uint8_t  sprite_h
+        uint16_t sprite_w,
+        uint16_t sprite_h
     );
 
     // Writes palette index `col` (including `0x00`) at `(x, y)` if within
