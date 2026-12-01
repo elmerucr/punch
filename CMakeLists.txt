@@ -68,6 +68,7 @@ endif()
 include_directories(
 	${sdl3_SOURCE_DIR}/include
     src/
+	src/physfs-release-3.2.0/src/
 	src/lua-5.5.1/src/
 )
 
@@ -75,4 +76,4 @@ add_subdirectory(src/)
 
 add_executable(${PROJECT_NAME} src/main.cpp)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE system lua SDL3::SDL3)
+target_link_libraries(${PROJECT_NAME} PRIVATE system lua physfs::physfs SDL3::SDL3)

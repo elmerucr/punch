@@ -10,6 +10,7 @@
 
 #include <array>
 #include <cstdint>
+#include <string>
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -58,6 +59,13 @@ private:
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_current;
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_previous;
     void events_wait_until_key_released(SDL_Scancode key);
+
+    // filesystem / drop related
+    bool        physfs_initialized{false};
+    std::string mounted_path;
+    void        physfs_init_host();
+    void        physfs_shutdown_host();
+    void        handle_drop_file(const char *path);
 
 public:
     host_t();
