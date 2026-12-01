@@ -1,5 +1,7 @@
 ## Version ...
 
+* 20261201 coompiles with SDL 3.4.22
+* 20261201 vdc / system: automated sprite loading with a renewed binary format
 * 20261127 nerve: separate class for scripting
 * 20261126 vdc: repeat split into repeat_x and repeat_y for blit_tilemap
 * 20261125 system: abstraction layer

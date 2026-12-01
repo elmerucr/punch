@@ -43,6 +43,15 @@ host_t::host_t()
     , key_current{}
     , key_previous{}
 {
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        std::cerr << "[SDL] SDL_Init failed: " << SDL_GetError() << "\n";
+    }
+
+	printf("[SDL] Version %i.%i.%i\n", SDL_MAJOR_VERSION, SDL_MINOR_VERSION, SDL_MICRO_VERSION);
+
+	const char *base_path = SDL_GetBasePath();
+	printf("[SDL] Base path is: %s\n", base_path);
+	//SDL_free(base_path);
     video_init();
     physfs_init_host();
 }
@@ -51,6 +60,10 @@ host_t::~host_t()
 {
     physfs_shutdown_host();
     video_shutdown();
+
+    if (SDL_WasInit(SDL_INIT_VIDEO)) {
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    }
 }
 
 void host_t::video_init_blend_lut()
@@ -66,11 +79,6 @@ void host_t::video_init_blend_lut()
 bool host_t::video_init()
 {
     video_init_blend_lut();
-
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
-        std::cerr << "[SDL] SDL_Init failed: " << SDL_GetError() << "\n";
-        return false;
-    }
 
     // print the list of video backends
     int num_video_drivers = SDL_GetNumVideoDrivers();
@@ -179,9 +187,6 @@ void host_t::video_shutdown()
     if (video_window) {
         SDL_DestroyWindow(video_window);
         video_window = nullptr;
-    }
-    if (SDL_WasInit(SDL_INIT_VIDEO)) {
-        SDL_QuitSubSystem(SDL_INIT_VIDEO);
     }
 }
 
@@ -382,6 +387,13 @@ void host_t::physfs_init_host()
                     PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
         return;
     }
+
+    std::printf("[host] PhysicsFS %i.%i.%i initialised\n",
+        PHYSFS_VER_MAJOR,
+        PHYSFS_VER_MINOR,
+        PHYSFS_VER_PATCH
+    );
+
     physfs_initialized = true;
 }
 

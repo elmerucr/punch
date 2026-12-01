@@ -17,7 +17,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Create an option to switch between fetched or system sdl library
 option(HYDRA_FETCH "Use fetched libraries" ON)
 
-set(HYDRA_SDL3_VERSION "release-3.4.20")
+set(HYDRA_SDL3_VERSION "release-3.4.22")
 message(STATUS "")
 message(STATUS "  ┌─ SDL3 ─────────────────────────────────────────────────────")
 message(STATUS "  │ Fetching SDL3 ${HYDRA_SDL3_VERSION} from GitHub...")
