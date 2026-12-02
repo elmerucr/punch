@@ -5,6 +5,7 @@
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
 
+#include <algorithm>
 #include <iostream>
 #include <thread>
 #include "system.hpp"
@@ -47,9 +48,7 @@ system_t::system_t() : ram (RAM_SIZE, 0)
     storage = new storage_t(this);
     vdc = new vdc_t(ram.data());
 
-    r = 0;
-    g = 0;
-    b = 0;
+    reset();
 }
 
 system_t::~system_t()
@@ -59,45 +58,38 @@ system_t::~system_t()
     delete nerve;
     delete host;
 
-	printf("[hydra] %.2f seconds running time\n", (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - system_start_time).count() / 1000);
+	std::printf("[hydra] %.2f seconds running time\n", (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - system_start_time).count() / 1000);
 }
 
-void system_t::run()
+void system_t::reset()
 {
-    sprite_t bird;
-    storage->load_sprite(bird, bird_data);
-    bird.dst_x = 10;
-    bird.dst_y = 13;
+    // reset ram
+    std::ranges::fill(ram, 0);
 
-    sprite_t swordmaster;
+
+    alloc_ptr = RAM_HEAP_START;
+
+    r = 0;
+    g = 0;
+    b = 0;
+
+    storage->load_sprite(bird, bird_data);
+    bird_dx = 1;
+    bird_dy = 1;
+
     storage->load_sprite(swordmaster, swordmaster_data);
 
-    sprite_t hero_girl;
     storage->load_sprite(hero_girl, hero);
     hero_girl.dst_x = 155;
     hero_girl.dst_y = 149;
 
-    sprite_t hydra;
     storage->load_sprite(hydra, hydra_data);
     hydra.dst_x = 96;
     hydra.dst_y = 64;
+}
 
-    typedef struct {
-        int x;
-        int y;
-        int dx;
-        int dy;
-    } pos;
-
-    rca_t rca;
-    pos swordmaster_array[100];
-    for (int i = 0; i < 100; i++) {
-        swordmaster_array[i].x = rca.next_range(0, PIXELS_PER_SCANLINE - 16);
-        swordmaster_array[i].y = rca.next_range(0, SCANLINES - 16);
-        swordmaster_array[i].dx = rca.next_bit() ? 1 : -1;
-        swordmaster_array[i].dy = rca.next_bit() ? 1 : -1;
-    }
-
+void system_t::run()
+{
     int16_t y = 0;
 
     running = true;
@@ -116,8 +108,14 @@ void system_t::run()
 
         if (host->key_down(input_key_t::right)) hero_girl.dst_x++;
         if (host->key_down(input_key_t::left))  hero_girl.dst_x--;
-        if (host->key_down(input_key_t::up))    hero_girl.dst_y--;
-        if (host->key_down(input_key_t::down))  hero_girl.dst_y++;
+        if (host->key_down(input_key_t::up)) {
+            hero_girl.dst_y--;
+            hero_girl.sprite_id = 1;
+        }
+        if (host->key_down(input_key_t::down)) {
+            hero_girl.dst_y++;
+            hero_girl.sprite_id = 0;
+        }
 
         vdc->clear(0x93);
 
@@ -149,27 +147,14 @@ void system_t::run()
             16,
             16
         );
-        y++;
-        if (y == 48) { y = 0; }
 
-        for (int i = 0; i < 100; i++) {
-            vdc->blit_sprite(
-                swordmaster.gfx_addr,
-                swordmaster_array[i].x,
-                swordmaster_array[i].y,
-                16,
-                16,
-                swordmaster_array[i].dy == 1 ? 0 : 1,
-                swordmaster_array[i].dx == 1 ? false : true,
-                false,
-                false,
-                false
-            );
-            swordmaster_array[i].x += swordmaster_array[i].dx;
-            if (swordmaster_array[i].x < 1 || swordmaster_array[i].x > (PIXELS_PER_SCANLINE - 16)) swordmaster_array[i].dx = -swordmaster_array[i].dx;
-            swordmaster_array[i].y += swordmaster_array[i].dy;
-            if (swordmaster_array[i].y < 1 || swordmaster_array[i].y > (SCANLINES - 16)) swordmaster_array[i].dy = -swordmaster_array[i].dy;
-        }
+        y++;
+        if (y == 32) { y = 0; }
+
+        // bird
+        bird.dst_x += bird_dx; if ((bird.dst_x == 0) || (bird.dst_x == PIXELS_PER_SCANLINE - bird.sprite_w)) bird_dx = -bird_dx;
+        bird.dst_y += bird_dy; if ((bird.dst_y == 0) || (bird.dst_y == SCANLINES - bird.sprite_h)) bird_dy = -bird_dy;
+        vdc->blit_sprite(&bird);
 
         // hero girl
         hero_girl.flip_x = hor_flip;
@@ -178,10 +163,10 @@ void system_t::run()
         hero_girl.double_y = ver_double;
         vdc->blit_sprite(&hero_girl);
 
-        vdc->blit_sprite(&bird);
-
+        // hydra
         vdc->blit_sprite(&hydra);
 
+        // process TICK
         nerve->call("TICK");
 
 		// If vsync is enabled, the update screen function takes more
@@ -224,10 +209,10 @@ uint32_t system_t::bump(uint32_t size, uint32_t align)
     }
 
     alloc_ptr = static_cast<uint32_t>(end_addr);
-    return static_cast<uint32_t>(aligned_addr);
-}
 
-void system_t::reset()
-{
-    //
+    // DEBUG INFO
+    std::printf("%08x bytes at address %08x\n", size, static_cast<uint32_t>(aligned_addr));
+    // DEBUG INFO
+
+    return static_cast<uint32_t>(aligned_addr);
 }

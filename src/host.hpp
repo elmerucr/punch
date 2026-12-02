@@ -34,6 +34,7 @@ enum class input_key_t : uint8_t {
     x,
     y,
     q,
+    r,
     s,
     count
 };

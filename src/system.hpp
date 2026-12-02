@@ -13,18 +13,25 @@
 #include <vector>
 
 #include "common.hpp"
+#include "vdc.hpp"
 
 class host_t;
 class nerve_t;
 class storage_t;
-class vdc_t;
-struct sprite_t;
 
 class system_t {
 private:
     std::chrono::time_point<std::chrono::steady_clock> system_start_time;
     std::chrono::time_point<std::chrono::steady_clock> end_of_frame_time;
     bool running;
+
+    sprite_t bird;
+    int8_t bird_dx;
+    int8_t bird_dy;
+
+    sprite_t swordmaster;
+    sprite_t hero_girl;
+    sprite_t hydra;
 
 public:
     // 64-byte aligned virtual RAM holding tilemaps, sprite sheets, and
@@ -47,7 +54,7 @@ public:
 
     void run();
 
-    uint32_t alloc_ptr = RAM_HEAP_START;
+    uint32_t alloc_ptr;
     uint32_t bump(uint32_t size, uint32_t align = 16);
 };
 

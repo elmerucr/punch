@@ -50,10 +50,12 @@ host_t::host_t(system_t *owner)
         std::cerr << "[SDL] SDL_Init failed: " << SDL_GetError() << "\n";
     }
 
-	printf("[SDL] Version %i.%i.%i\n", SDL_MAJOR_VERSION, SDL_MINOR_VERSION, SDL_MICRO_VERSION);
+	std::printf("[SDL] Version %i.%i.%i\n", SDL_MAJOR_VERSION, SDL_MINOR_VERSION, SDL_MICRO_VERSION);
 
 	const char *base_path = SDL_GetBasePath();
-	printf("[SDL] Base path is: %s\n", base_path);
+    if (base_path) {
+	    std::printf("[SDL] Base path is: %s\n", base_path);
+    }
 	//SDL_free(base_path);
     video_init();
 }
@@ -228,6 +230,7 @@ enum events_output_state host_t::events_process_events()
         key_current[key_index(input_key_t::v)]     = sdl_keys[SDL_SCANCODE_V];
         key_current[key_index(input_key_t::h)]     = sdl_keys[SDL_SCANCODE_H];
         key_current[key_index(input_key_t::q)]     = sdl_keys[SDL_SCANCODE_Q];
+        key_current[key_index(input_key_t::r)]     = sdl_keys[SDL_SCANCODE_R];
         key_current[key_index(input_key_t::s)]     = sdl_keys[SDL_SCANCODE_S];
         key_current[key_index(input_key_t::x)]     = sdl_keys[SDL_SCANCODE_X];
         key_current[key_index(input_key_t::y)]     = sdl_keys[SDL_SCANCODE_Y];
@@ -244,6 +247,13 @@ enum events_output_state host_t::events_process_events()
         if (key_pressed(input_key_t::q)) {
             events_wait_until_key_released(SDL_SCANCODE_Q);
             return_value = QUIT_EVENT;
+        }
+        if (key_pressed(input_key_t::r)) {
+            events_wait_until_key_released(SDL_SCANCODE_R);
+            sys->reset();
+            // Prevent downstream systems from treating this R press as normal input
+            key_current[key_index(input_key_t::r)] = false;
+            key_previous[key_index(input_key_t::r)] = false;
         }
         if (key_pressed(input_key_t::s)) {
             events_wait_until_key_released(SDL_SCANCODE_S);

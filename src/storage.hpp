@@ -1,4 +1,10 @@
+// ---------------------------------------------------------------------
 // storage.hpp
+// hydra
+//
+// Copyright © 2026 elmerucr. All rights reserved.
+// ---------------------------------------------------------------------
+
 #ifndef STORAGE_HPP
 #define STORAGE_HPP
 

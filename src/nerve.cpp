@@ -87,10 +87,8 @@ nerve_t::nerve_t(system_t *owner)
 
     run_string(R"lua(
         print("Running " .. _VERSION .. " inside nerve inside hydra!")
-        r = 0
-        g = 0
-        b = 0
-        set_bg_color(r, g, b) -- Initial black
+
+        set_bg_color(0, 0, 0) -- Initial black
 
         function on_space_pressed()
           r = math.random(0, 255)
@@ -102,10 +100,13 @@ nerve_t::nerve_t(system_t *owner)
         -- The name "TICK" is inspired by the standard callback functions
         -- of TIC-80
         function TICK()
+
           for i = 10, 20 do
             pset(i, i, 0xd8)
           end
+
           line(0, 179, 319, 0, 0x56)
+
         end
     )lua");
 }
