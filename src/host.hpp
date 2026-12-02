@@ -38,8 +38,12 @@ enum class input_key_t : uint8_t {
     count
 };
 
+class system_t;
+
 class host_t {
 private:
+    system_t *sys;
+
     // video related
     SDL_Window           *video_window;
     SDL_Renderer         *video_renderer;
@@ -59,16 +63,10 @@ private:
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_current;
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_previous;
     void events_wait_until_key_released(SDL_Scancode key);
-
-    // filesystem / drop related
-    bool        physfs_initialized{false};
-    std::string mounted_path;
-    void        physfs_init_host();
-    void        physfs_shutdown_host();
-    void        handle_drop_file(const char *path);
+    void events_handle_drop_file(const char *path);
 
 public:
-    host_t();
+    explicit host_t(system_t *sys);
     ~host_t();
 
     void video_update_screen(const uint8_t *buffer, uint8_t bg_r, uint8_t bg_g, uint8_t bg_b);

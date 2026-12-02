@@ -14,6 +14,8 @@
 
 #include "host.hpp"
 #include "common.hpp"
+#include "storage.hpp"
+#include "system.hpp"
 
 namespace {
 
@@ -32,8 +34,9 @@ constexpr std::size_t key_index(input_key_t k)
 
 } // namespace
 
-host_t::host_t()
-    : video_window(nullptr)
+host_t::host_t(system_t *owner)
+    : sys(owner)
+    , video_window(nullptr)
     , video_renderer(nullptr)
     , video_texture(nullptr)
     , video_texture_bytes_per_pixel(4)
@@ -53,12 +56,10 @@ host_t::host_t()
 	printf("[SDL] Base path is: %s\n", base_path);
 	//SDL_free(base_path);
     video_init();
-    physfs_init_host();
 }
 
 host_t::~host_t()
 {
-    physfs_shutdown_host();
     video_shutdown();
 
     if (SDL_WasInit(SDL_INIT_VIDEO)) {
@@ -205,7 +206,7 @@ enum events_output_state host_t::events_process_events()
                 break;
             case SDL_EVENT_DROP_FILE:
                 if (event.drop.data) {
-                    handle_drop_file(event.drop.data);
+                    events_handle_drop_file(event.drop.data);
                 }
                 break;
         }
@@ -377,43 +378,8 @@ bool is_zip_or_dir(const std::filesystem::path &p, bool &is_dir_out)
 
 } // namespace
 
-void host_t::physfs_init_host()
-{
-    if (physfs_initialized) {
-        return;
-    }
-    if (!PHYSFS_init(nullptr)) {
-        std::printf("[host] PHYSFS_init failed: %s\n",
-                    PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
-        return;
-    }
 
-    std::printf("[host] PhysicsFS %i.%i.%i initialised\n",
-        PHYSFS_VER_MAJOR,
-        PHYSFS_VER_MINOR,
-        PHYSFS_VER_PATCH
-    );
-
-    physfs_initialized = true;
-}
-
-void host_t::physfs_shutdown_host()
-{
-    if (!physfs_initialized) {
-        return;
-    }
-    if (!mounted_path.empty()) {
-        PHYSFS_unmount(mounted_path.c_str());
-        mounted_path.clear();
-    }
-    if (!PHYSFS_deinit()) {
-        std::printf("[host] PHYSFS_deinit failed: %s\n",
-                    PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
-    }
-    physfs_initialized = false;
-}
-
-void host_t::handle_drop_file(const char *path)
+void host_t::events_handle_drop_file(const char *path)
 {
     if (!path || *path == '\0') {
         std::printf("[host] (empty path) is not a zip nor a directory\n");
@@ -427,29 +393,5 @@ void host_t::handle_drop_file(const char *path)
         return;
     }
 
-    if (!physfs_initialized) {
-        physfs_init_host();
-        if (!physfs_initialized) {
-            return;
-        }
-    }
-
-    if (!mounted_path.empty()) {
-        PHYSFS_unmount(mounted_path.c_str());
-        mounted_path.clear();
-    }
-
-    // PHYSFS_mount mounts archives and directories read-only in PhysicsFS.
-    if (!PHYSFS_mount(path, nullptr, 0)) {
-        std::printf("[host] failed to mount %s (%s): %s\n",
-                    path,
-                    is_dir ? "directory" : "zip",
-                    PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
-        return;
-    }
-
-    mounted_path = path;
-    std::printf("[host] mounted %s (%s) read-only\n",
-                path,
-                is_dir ? "directory" : "zip");
+    sys->storage->mount_drop(path, is_dir);
 }

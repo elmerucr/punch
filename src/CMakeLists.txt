@@ -4,6 +4,7 @@ add_subdirectory(physfs-release-3.2.0/src/)
 add_library(system STATIC
     host.cpp
     nerve.cpp
+    storage.cpp
     system.cpp
     vdc.cpp
 )
