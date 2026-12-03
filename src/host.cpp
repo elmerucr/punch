@@ -1,6 +1,5 @@
 // ---------------------------------------------------------------------
-// host.cpp
-// hydra
+// host.cpp (hydra)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -216,52 +215,41 @@ enum events_output_state host_t::events_process_events()
 
     key_previous = key_current;
 
-    const bool *sdl_keys = SDL_GetKeyboardState(nullptr);
-    if (!sdl_keys) {
-        key_current.fill(false);
-    } else {
-        key_current[key_index(input_key_t::alt)]   = sdl_keys[SDL_SCANCODE_LALT] || sdl_keys[SDL_SCANCODE_RALT];
-        key_current[key_index(input_key_t::up)]    = sdl_keys[SDL_SCANCODE_UP];
-        key_current[key_index(input_key_t::down)]  = sdl_keys[SDL_SCANCODE_DOWN];
-        key_current[key_index(input_key_t::left)]  = sdl_keys[SDL_SCANCODE_LEFT];
-        key_current[key_index(input_key_t::right)] = sdl_keys[SDL_SCANCODE_RIGHT];
-        key_current[key_index(input_key_t::space)] = sdl_keys[SDL_SCANCODE_SPACE];
-        key_current[key_index(input_key_t::f)]     = sdl_keys[SDL_SCANCODE_F];
-        key_current[key_index(input_key_t::v)]     = sdl_keys[SDL_SCANCODE_V];
-        key_current[key_index(input_key_t::h)]     = sdl_keys[SDL_SCANCODE_H];
-        key_current[key_index(input_key_t::q)]     = sdl_keys[SDL_SCANCODE_Q];
-        key_current[key_index(input_key_t::r)]     = sdl_keys[SDL_SCANCODE_R];
-        key_current[key_index(input_key_t::s)]     = sdl_keys[SDL_SCANCODE_S];
-        key_current[key_index(input_key_t::x)]     = sdl_keys[SDL_SCANCODE_X];
-        key_current[key_index(input_key_t::y)]     = sdl_keys[SDL_SCANCODE_Y];
+    std::array<bool, static_cast<std::size_t>(input_key_t::count)> raw{};
+    if (const bool *s = SDL_GetKeyboardState(nullptr)) {
+        raw[key_index(input_key_t::alt)]   = s[SDL_SCANCODE_LALT] || s[SDL_SCANCODE_RALT];
+        raw[key_index(input_key_t::up)]    = s[SDL_SCANCODE_UP];
+        raw[key_index(input_key_t::down)]  = s[SDL_SCANCODE_DOWN];
+        raw[key_index(input_key_t::left)]  = s[SDL_SCANCODE_LEFT];
+        raw[key_index(input_key_t::right)] = s[SDL_SCANCODE_RIGHT];
+        raw[key_index(input_key_t::space)] = s[SDL_SCANCODE_SPACE];
+        raw[key_index(input_key_t::f)]     = s[SDL_SCANCODE_F];
+        raw[key_index(input_key_t::v)]     = s[SDL_SCANCODE_V];
+        raw[key_index(input_key_t::h)]     = s[SDL_SCANCODE_H];
+        raw[key_index(input_key_t::q)]     = s[SDL_SCANCODE_Q];
+        raw[key_index(input_key_t::r)]     = s[SDL_SCANCODE_R];
+        raw[key_index(input_key_t::s)]     = s[SDL_SCANCODE_S];
+        raw[key_index(input_key_t::x)]     = s[SDL_SCANCODE_X];
+        raw[key_index(input_key_t::y)]     = s[SDL_SCANCODE_Y];
     }
 
+    for (std::size_t i = 0; i < raw.size(); ++i) {
+        if (!raw[i]) key_suppressed[i] = false;        // released: lift suppression
+        key_current[i] = raw[i] && !key_suppressed[i];
+    }
+
+    auto consume = [&](input_key_t k) {
+        const auto i = key_index(k);
+        key_suppressed[i] = true;
+        key_current[i]    = false;
+        key_previous[i]   = false;
+    };
+
     if (key_down(input_key_t::alt)) {
-        if (key_pressed(input_key_t::f)) {
-            events_wait_until_key_released(SDL_SCANCODE_F);
-            video_toggle_fullscreen();
-            // Prevent downstream systems from treating this F press as normal input
-            key_current[key_index(input_key_t::f)] = false;
-            key_previous[key_index(input_key_t::f)] = false;
-        }
-        if (key_pressed(input_key_t::q)) {
-            events_wait_until_key_released(SDL_SCANCODE_Q);
-            return_value = QUIT_EVENT;
-        }
-        if (key_pressed(input_key_t::r)) {
-            events_wait_until_key_released(SDL_SCANCODE_R);
-            sys->reset();
-            // Prevent downstream systems from treating this R press as normal input
-            key_current[key_index(input_key_t::r)] = false;
-            key_previous[key_index(input_key_t::r)] = false;
-        }
-        if (key_pressed(input_key_t::s)) {
-            events_wait_until_key_released(SDL_SCANCODE_S);
-            video_scanlines = !video_scanlines;
-            // Prevent downstream systems from treating this S press as normal input
-            key_current[key_index(input_key_t::s)] = false;
-            key_previous[key_index(input_key_t::s)] = false;
-        }
+        if (key_pressed(input_key_t::f)) { video_toggle_fullscreen(); consume(input_key_t::f); }
+        if (key_pressed(input_key_t::q)) { return_value = QUIT_EVENT;  consume(input_key_t::q); }
+        if (key_pressed(input_key_t::r)) { sys->reset();               consume(input_key_t::r); }
+        if (key_pressed(input_key_t::s)) { video_scanlines = !video_scanlines; consume(input_key_t::s); }
     }
 
     return return_value;
@@ -342,17 +330,6 @@ void host_t::video_toggle_fullscreen()
 {
 	bool video_fullscreen = (SDL_GetWindowFlags(video_window) & SDL_WINDOW_FULLSCREEN);
 	SDL_SetWindowFullscreen(video_window, !video_fullscreen);
-}
-
-void host_t::events_wait_until_key_released(SDL_Scancode key)
-{
-	SDL_Event event;
-	bool wait = true;
-	while (wait) {
-	    SDL_PollEvent(&event);
-	    if ((event.type == SDL_EVENT_KEY_UP) && (event.key.scancode == key)) wait = false;
-	    std::this_thread::sleep_for(std::chrono::microseconds(40000));
-	}
 }
 
 namespace {

@@ -1,6 +1,5 @@
 // ---------------------------------------------------------------------
-// common.hpp
-// hydra
+// common.hpp (hydra)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -8,19 +7,21 @@
 #ifndef COMMON_HPP
 #define COMMON_HPP
 
+#include <bit>
 #include <cstdint>
-#include <physfs.h>
 
 // ---------------------------------------------------------------------
 // Version information
 // ---------------------------------------------------------------------
 constexpr const char *HYDRA_YEAR = "2026";
-constexpr const char *HYDRA_DATE = "1201";
+constexpr const char *HYDRA_DATE = "1203";
 
 // ---------------------------------------------------------------------
 //
 // ---------------------------------------------------------------------
 constexpr uint32_t RAM_SIZE = 0x1000000;
+static_assert(std::has_single_bit(RAM_SIZE), "RAM_SIZE must be a power of two");
+
 static constexpr uint32_t RAM_HEAP_START = 0x0020000;
 static constexpr uint32_t RAM_INVALID_ADDR = 0xFFFFFFFFu;
 

@@ -1,6 +1,5 @@
 // ---------------------------------------------------------------------
-// system.cpp
-// hydra
+// system.cpp (hydra)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -15,7 +14,7 @@
 #include "storage.hpp"
 #include "vdc.hpp"
 
-constexpr uint8_t hero[] = {
+constexpr uint8_t hero_data[] = {
     #embed "hero.bin"
 };
 
@@ -79,9 +78,9 @@ void system_t::reset()
 
     storage->load_sprite(swordmaster, swordmaster_data);
 
-    storage->load_sprite(hero_girl, hero);
-    hero_girl.dst_x = 155;
-    hero_girl.dst_y = 149;
+    storage->load_sprite(hero, hero_data);
+    hero.dst_x = 155;
+    hero.dst_y = 149;
 
     storage->load_sprite(hydra, hydra_data);
     hydra.dst_x = 96;
@@ -106,15 +105,15 @@ void system_t::run()
         const bool hor_double = host->key_down(input_key_t::x);
         const bool ver_double = host->key_down(input_key_t::y);
 
-        if (host->key_down(input_key_t::right)) hero_girl.dst_x++;
-        if (host->key_down(input_key_t::left))  hero_girl.dst_x--;
+        if (host->key_down(input_key_t::right)) hero.dst_x++;
+        if (host->key_down(input_key_t::left))  hero.dst_x--;
         if (host->key_down(input_key_t::up)) {
-            hero_girl.dst_y--;
-            hero_girl.sprite_id = 1;
+            hero.dst_y--;
+            hero.sprite_id = 1;
         }
         if (host->key_down(input_key_t::down)) {
-            hero_girl.dst_y++;
-            hero_girl.sprite_id = 0;
+            hero.dst_y++;
+            hero.sprite_id = 0;
         }
 
         vdc->clear(0x93);
@@ -156,12 +155,12 @@ void system_t::run()
         bird.dst_y += bird_dy; if ((bird.dst_y == 0) || (bird.dst_y == SCANLINES - bird.sprite_h)) bird_dy = -bird_dy;
         vdc->blit_sprite(&bird);
 
-        // hero girl
-        hero_girl.flip_x = hor_flip;
-        hero_girl.flip_y = ver_flip;
-        hero_girl.double_x = hor_double;
-        hero_girl.double_y = ver_double;
-        vdc->blit_sprite(&hero_girl);
+        // hero
+        hero.flip_x = hor_flip;
+        hero.flip_y = ver_flip;
+        hero.double_x = hor_double;
+        hero.double_y = ver_double;
+        vdc->blit_sprite(&hero);
 
         // hydra
         vdc->blit_sprite(&hydra);
@@ -211,7 +210,7 @@ uint32_t system_t::bump(uint32_t size, uint32_t align)
     alloc_ptr = static_cast<uint32_t>(end_addr);
 
     // DEBUG INFO
-    std::printf("%08x bytes at address %08x\n", size, static_cast<uint32_t>(aligned_addr));
+    //std::printf("%08x bytes at address %08x\n", size, static_cast<uint32_t>(aligned_addr));
     // DEBUG INFO
 
     return static_cast<uint32_t>(aligned_addr);

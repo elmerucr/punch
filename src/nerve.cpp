@@ -1,6 +1,5 @@
 // ---------------------------------------------------------------------
-// nerve.cpp
-// hydra
+// nerve.cpp (hydra)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -60,6 +59,31 @@ int nerve_t::l_set_bg_color(lua_State *L)
     return 0;
 }
 
+namespace {
+
+void open_safe_libs(lua_State *L)
+{
+    static const luaL_Reg libs[] = {
+        {"_G",            luaopen_base},
+        {LUA_TABLIBNAME,  luaopen_table},
+        {LUA_STRLIBNAME,  luaopen_string},
+        {LUA_MATHLIBNAME, luaopen_math},
+        {nullptr, nullptr}
+    };
+    for (const luaL_Reg *lib = libs; lib->func; ++lib) {
+        luaL_requiref(L, lib->name, lib->func, 1);
+        lua_pop(L, 1);
+    }
+
+    // The base library still exposes filesystem access
+    for (const char *name : {"dofile", "loadfile"}) {
+        lua_pushnil(L);
+        lua_setglobal(L, name);
+    }
+}
+
+}
+
 nerve_t::nerve_t(system_t *owner)
     : L(nullptr)
     , sys(owner)
@@ -70,7 +94,7 @@ nerve_t::nerve_t(system_t *owner)
         return;
     }
 
-    luaL_openlibs(L);
+    open_safe_libs(L);
     std::cout << "[nerve] Using " << LUA_RELEASE << "\n";
 
     lua_pushlightuserdata(L, sys);
@@ -91,9 +115,9 @@ nerve_t::nerve_t(system_t *owner)
         set_bg_color(0, 0, 0) -- Initial black
 
         function on_space_pressed()
-          r = math.random(0, 255)
-          g = math.random(0, 255)
-          b = math.random(0, 255)
+          local r = math.random(0, 255)
+          local g = math.random(0, 255)
+          local b = math.random(0, 255)
           set_bg_color(r, g, b)
         end
 

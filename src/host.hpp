@@ -1,6 +1,5 @@
 // ---------------------------------------------------------------------
-// host.hpp
-// hydra
+// host.hpp (hydra)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -63,7 +62,7 @@ private:
     // event related
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_current;
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_previous;
-    void events_wait_until_key_released(SDL_Scancode key);
+    std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_suppressed{};
     void events_handle_drop_file(const char *path);
 
 public:

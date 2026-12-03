@@ -1,6 +1,5 @@
 // ---------------------------------------------------------------------
-// system.hpp
-// hydra
+// system.hpp (hydra)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -30,13 +29,13 @@ private:
     int8_t bird_dy;
 
     sprite_t swordmaster;
-    sprite_t hero_girl;
+    sprite_t hero;
     sprite_t hydra;
 
 public:
-    // 64-byte aligned virtual RAM holding tilemaps, sprite sheets, and
+    // RAM holding tilemaps, sprite sheets, and
     // general data addressed by byte offsets (`0 .. RAM_SIZE - 1`).
-    alignas(64) std::vector<uint8_t> ram;
+    std::vector<uint8_t> ram;
 
     system_t();
     ~system_t();

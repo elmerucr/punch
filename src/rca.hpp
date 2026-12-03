@@ -1,6 +1,5 @@
 // ---------------------------------------------------------------------
-// rca.hpp
-// hydra
+// rca.hpp (hydra)
 //
 // Copyright © 2012-2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -52,7 +51,7 @@ private:
 		// Extract center column (bit 32)
 		return static_cast<uint8_t>((stat >> 32) & 1ULL);
 	}
-	
+
 	template <typename T> T collect_bits(int count) {
 		T result = 0;
 		for (int i = 0; i < count; ++i) {
@@ -131,7 +130,7 @@ public:
 
 		const uint32_t offset = static_cast<uint32_t>(static_cast<uint64_t>(r) % span);
 		return static_cast<int32_t>(static_cast<uint64_t>(min) + offset);
-	}	
+	}
 
 	/*
 	 * Returns current masked status (e.g. to seed another generator)
