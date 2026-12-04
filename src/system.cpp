@@ -148,17 +148,17 @@ void system_t::run()
         // bird
         bird.dst_x += bird_dx; if ((bird.dst_x == 0) || (bird.dst_x == PIXELS_PER_SCANLINE - bird.sprite_w)) bird_dx = -bird_dx;
         bird.dst_y += bird_dy; if ((bird.dst_y == 0) || (bird.dst_y == SCANLINES - bird.sprite_h)) bird_dy = -bird_dy;
-        vdc->blit_sprite(&bird);
+        vdc->blit_sprite(bird);
 
         // hero
         hero.flip_x = hor_flip;
         hero.flip_y = ver_flip;
         hero.double_x = hor_double;
         hero.double_y = ver_double;
-        vdc->blit_sprite(&hero);
+        vdc->blit_sprite(hero);
 
         // hydra
-        vdc->blit_sprite(&hydra);
+        vdc->blit_sprite(hydra);
 
         // process TICK
         nerve->call("TICK");

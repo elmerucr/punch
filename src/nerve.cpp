@@ -91,6 +91,7 @@ nerve_t::nerve_t(system_t *owner)
 
     run_string(R"lua(
         y = 0
+        dy = 1
         -- The name "TICK" is inspired by the standard callback functions
         -- of TIC-80
         function TICK()
@@ -98,8 +99,8 @@ nerve_t::nerve_t(system_t *owner)
             pset(i, i, 0xd8)
           end
           line(0, 179 - y, 319, y, 0x56)
-          y = y + 1
-          if y == 180 then y = 0 end
+          y = y + dy
+          if y == 0 or y == 179 then dy = -dy end
         end
     )lua");
 }

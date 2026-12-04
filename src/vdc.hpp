@@ -18,17 +18,17 @@
 // destination screen coordinates, frame dimensions and index, and flip/2x-scale
 // flags for convenient passing and reuse (including Lua bindings).
 struct sprite_t {
-    uint32_t gfx_addr;
-    int16_t  dst_x;
-    int16_t  dst_y;
-    uint16_t sprite_w;
-    uint16_t sprite_h;
-    uint8_t  sprite_id;
-    uint8_t  sprite_count;
-    bool     flip_x;
-    bool     flip_y;
-    bool     double_x;
-    bool     double_y;
+    uint32_t gfx_addr{};
+    int16_t  dst_x{};
+    int16_t  dst_y{};
+    uint16_t sprite_w{};
+    uint16_t sprite_h{};
+    uint8_t  sprite_id{};
+    uint8_t  sprite_count{};
+    bool     flip_x{};
+    bool     flip_y{};
+    bool     double_x{};
+    bool     double_y{};
 };
 
 // Virtual Display Controller (VDC) for the hydra engine.
@@ -47,7 +47,7 @@ public:
     // 64-byte aligned indexed pixel framebuffer (palette indices 0x00..0xFF).
     // In `blit_sprite`, index `0x00` is transparent; `pset` and `line`
     // treat `0x00` as an opaque palette index (index 0).
-    alignas(64) std::array<uint8_t, PIXELS_PER_SCANLINE * SCANLINES> buffer;
+    alignas(64) std::array<uint8_t, PIXELS_PER_SCANLINE * SCANLINES> buffer{};
 
     // Fills the entire display framebuffer with a single palette index `color`.
     void clear(uint8_t color);
@@ -82,22 +82,21 @@ public:
         uint8_t  sprite_count = 0
     );
 
-    // Convenience overload that unpacks a `sprite_t` descriptor pointer and
+    // Convenience overload that unpacks a `sprite_t` descriptor reference and
     // forwards its fields directly to the explicit `blit_sprite` implementation.
-    inline void blit_sprite(sprite_t *s) {
-        if (!s) return;
+    inline void blit_sprite(const sprite_t &s) {
         blit_sprite(
-            s->gfx_addr,
-            s->dst_x,
-            s->dst_y,
-            s->sprite_w,
-            s->sprite_h,
-            s->sprite_id,
-            s->flip_x,
-            s->flip_y,
-            s->double_x,
-            s->double_y,
-            s->sprite_count
+            s.gfx_addr,
+            s.dst_x,
+            s.dst_y,
+            s.sprite_w,
+            s.sprite_h,
+            s.sprite_id,
+            s.flip_x,
+            s.flip_y,
+            s.double_x,
+            s.double_y,
+            s.sprite_count
         );
     }
 
