@@ -40,10 +40,6 @@ public:
     system_t();
     ~system_t();
 
-    uint8_t r;
-    uint8_t g;
-    uint8_t b;
-
     host_t    *host;
     nerve_t   *nerve;
     storage_t *storage;

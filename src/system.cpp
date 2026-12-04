@@ -68,10 +68,6 @@ void system_t::reset()
 
     alloc_ptr = RAM_HEAP_START;
 
-    r = 0;
-    g = 0;
-    b = 0;
-
     storage->load_sprite(bird, bird_data);
     bird_dx = 1;
     bird_dy = 1;
@@ -98,7 +94,6 @@ void system_t::run()
     while (running) {
 
         if (host->events_process_events() == QUIT_EVENT) running = false;
-        if (host->key_pressed(input_key_t::space)) nerve->call("on_space_pressed");
 
         const bool ver_flip   = host->key_down(input_key_t::v);
         const bool hor_flip   = host->key_down(input_key_t::h);
@@ -188,7 +183,7 @@ void system_t::run()
 			}
 		}
 
-        host->video_update_screen(vdc->buffer.data(), r, g, b);
+        host->video_update_screen(vdc->buffer.data());
     }
 }
 

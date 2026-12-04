@@ -43,22 +43,6 @@ int nerve_t::l_pset(lua_State *L)
     return 0;
 }
 
-int nerve_t::l_set_bg_color(lua_State *L)
-{
-    auto *sys = static_cast<system_t *>(lua_touserdata(L, lua_upvalueindex(1)));
-    if (!sys) return 0;
-
-    const uint8_t r = static_cast<uint8_t>(luaL_checkinteger(L, 1));
-    const uint8_t g = static_cast<uint8_t>(luaL_checkinteger(L, 2));
-    const uint8_t b = static_cast<uint8_t>(luaL_checkinteger(L, 3));
-
-    sys->r = r;
-    sys->g = g;
-    sys->b = b;
-
-    return 0;
-}
-
 namespace {
 
 void open_safe_libs(lua_State *L)
@@ -105,32 +89,17 @@ nerve_t::nerve_t(system_t *owner)
     lua_pushcclosure(L, l_pset, 1);
     lua_setglobal(L, "pset");
 
-    lua_pushlightuserdata(L, sys);
-    lua_pushcclosure(L, l_set_bg_color, 1);
-    lua_setglobal(L, "set_bg_color");
-
     run_string(R"lua(
-        print("Running " .. _VERSION .. " inside nerve inside hydra!")
-
-        set_bg_color(0, 0, 0) -- Initial black
-
-        function on_space_pressed()
-          local r = math.random(0, 255)
-          local g = math.random(0, 255)
-          local b = math.random(0, 255)
-          set_bg_color(r, g, b)
-        end
-
+        y = 0
         -- The name "TICK" is inspired by the standard callback functions
         -- of TIC-80
         function TICK()
-
           for i = 10, 20 do
             pset(i, i, 0xd8)
           end
-
-          line(0, 179, 319, 0, 0x56)
-
+          line(0, 179 - y, 319, y, 0x56)
+          y = y + 1
+          if y == 180 then y = 0 end
         end
     )lua");
 }

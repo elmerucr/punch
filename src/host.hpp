@@ -27,6 +27,8 @@ enum class input_key_t : uint8_t {
     left,
     right,
     space,
+    a,
+    d,
     f,
     v,
     h,
@@ -54,10 +56,13 @@ private:
     uint8_t              video_texture_bytes_per_pixel;
     bool                 video_scanlines;
     uint8_t              video_scanlines_alpha;
+    void                 video_change_scanlines_alpha();
     void                 video_init_blend_lut();
     bool                 video_init();
     void                 video_shutdown();
     void                 video_toggle_fullscreen();
+    uint8_t              video_contrast{8};
+    void                 video_change_contrast();
 
     // event related
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_current;
@@ -69,7 +74,7 @@ public:
     explicit host_t(system_t *sys);
     ~host_t();
 
-    void video_update_screen(const uint8_t *buffer, uint8_t bg_r, uint8_t bg_g, uint8_t bg_b);
+    void video_update_screen(const uint8_t *buffer);
     inline bool video_vsync_disabled() { return !video_vsync; }
 
     enum events_output_state events_process_events();

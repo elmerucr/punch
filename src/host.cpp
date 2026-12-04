@@ -136,17 +136,31 @@ bool host_t::video_init()
         video_shutdown();
         return false;
     }
+	if (video_renderer) {
+		std::printf("[SDL] Created a \"%s\" renderer\n", SDL_GetRendererName(video_renderer));
+	}
 
-    SDL_SetRenderVSync(video_renderer, 1);
-    int vsync = 0;
-    SDL_GetRenderVSync(video_renderer, &vsync);
-    if (vsync) {
-        video_vsync = true;
-        std::printf("[SDL] vsync every %i frame(s)\n", vsync);
+	int w, h;
+	SDL_GetRenderOutputSize(video_renderer, &w, &h);
+	printf("[SDL] Renderer outputs at %ix%i\n", w, h);
+
+	printf("[SDL] Display refresh rate of current display is %.2fHz\n", mode->refresh_rate);
+	if ((mode->refresh_rate > ((float)FPS - .6)) && (mode->refresh_rate < ((float)FPS + .6))) {
+		printf("[SDL] This is equal to the fps of lime, trying for vsync\n");
+		SDL_SetRenderVSync(video_renderer, 1);
+	} else {
+		printf("[SDL] This differs from the FPS of lime, going for software FPS\n");
+		SDL_SetRenderVSync(video_renderer, 0);
+	}
+
+    int i;
+    SDL_GetRenderVSync(video_renderer, &i);
+	if (i) {
+        printf("[SDL] vsync every %i frame(s)\n", i);
     } else {
-        video_vsync = false;
-        std::printf("[SDL] vsync is off\n");
+        printf("[SDL] vsync is off\n");
     }
+	video_vsync = (i == 1) ? true : false;
 
     SDL_SetRenderLogicalPresentation(
         video_renderer,
@@ -154,6 +168,7 @@ bool host_t::video_init()
         SCANLINES,
         SDL_LOGICAL_PRESENTATION_LETTERBOX
     );
+
     SDL_HideCursor();
 
     video_texture = SDL_CreateTexture(
@@ -223,6 +238,8 @@ enum events_output_state host_t::events_process_events()
         raw[key_index(input_key_t::left)]  = s[SDL_SCANCODE_LEFT];
         raw[key_index(input_key_t::right)] = s[SDL_SCANCODE_RIGHT];
         raw[key_index(input_key_t::space)] = s[SDL_SCANCODE_SPACE];
+        raw[key_index(input_key_t::a)]     = s[SDL_SCANCODE_A];
+        raw[key_index(input_key_t::d)]     = s[SDL_SCANCODE_D];
         raw[key_index(input_key_t::f)]     = s[SDL_SCANCODE_F];
         raw[key_index(input_key_t::v)]     = s[SDL_SCANCODE_V];
         raw[key_index(input_key_t::h)]     = s[SDL_SCANCODE_H];
@@ -246,6 +263,8 @@ enum events_output_state host_t::events_process_events()
     };
 
     if (key_down(input_key_t::alt)) {
+        if (key_pressed(input_key_t::a)) { video_change_contrast(); consume(input_key_t::a); }
+        if (key_pressed(input_key_t::d)) { video_change_scanlines_alpha(); consume(input_key_t::a); }
         if (key_pressed(input_key_t::f)) { video_toggle_fullscreen(); consume(input_key_t::f); }
         if (key_pressed(input_key_t::q)) { return_value = QUIT_EVENT;  consume(input_key_t::q); }
         if (key_pressed(input_key_t::r)) { sys->reset();               consume(input_key_t::r); }
@@ -272,13 +291,13 @@ bool host_t::key_released(input_key_t key) const
     return !key_current[idx] && key_previous[idx];
 }
 
-void host_t::video_update_screen(const uint8_t *buffer, uint8_t bg_r, uint8_t bg_g, uint8_t bg_b)
+void host_t::video_update_screen(const uint8_t *buffer)
 {
     if (!video_renderer || !video_texture) {
         return;
     }
 
-    SDL_SetRenderDrawColor(video_renderer, bg_r, bg_g, bg_b, 255);
+    SDL_SetRenderDrawColor(video_renderer, video_contrast, video_contrast, video_contrast, 255);
     SDL_RenderClear(video_renderer);
 
     void *pixels = nullptr;
@@ -381,4 +400,16 @@ void host_t::events_handle_drop_file(const char *path)
     }
 
     sys->storage->mount_drop(path, is_dir);
+}
+
+void host_t::video_change_contrast()
+{
+    video_contrast += 8;
+    if (video_contrast == 80) video_contrast = 0;
+}
+
+void host_t::video_change_scanlines_alpha()
+{
+    video_scanlines_alpha += 0x11;
+    video_init_blend_lut();
 }
