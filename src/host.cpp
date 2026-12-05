@@ -8,6 +8,7 @@
 #include <thread>
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 
@@ -149,27 +150,27 @@ bool host_t::video_init()
 		std::printf("[SDL] Created a \"%s\" renderer\n", SDL_GetRendererName(video_renderer));
 	}
 
-	int w, h;
+	int w{}, h{};
 	SDL_GetRenderOutputSize(video_renderer, &w, &h);
 	printf("[SDL] Renderer outputs at %ix%i\n", w, h);
 
-	printf("[SDL] Display refresh rate of current display is %.2fHz\n", mode->refresh_rate);
-	if ((mode->refresh_rate > ((float)FPS - .6)) && (mode->refresh_rate < ((float)FPS + .6))) {
-		printf("[SDL] This is equal to the fps of lime, trying for vsync\n");
-		SDL_SetRenderVSync(video_renderer, 1);
-	} else {
-		printf("[SDL] This differs from the FPS of lime, going for software FPS\n");
-		SDL_SetRenderVSync(video_renderer, 0);
-	}
-
-    int i;
-    SDL_GetRenderVSync(video_renderer, &i);
-	if (i) {
-        printf("[SDL] vsync every %i frame(s)\n", i);
-    } else {
-        printf("[SDL] vsync is off\n");
+    int vsync_interval = 0;
+    if (mode && mode->refresh_rate > 0.0f) {
+        const int n = static_cast<int>(mode->refresh_rate / FPS + 0.5f);   // 60→1, 120→2, 180→3
+        if (n >= 1 && std::fabs(mode->refresh_rate - n * FPS) < 0.6f * n) vsync_interval = n;
+        std::printf("[SDL] Display refresh rate is %.2f Hz\n", mode->refresh_rate);
     }
-	video_vsync = (i == 1) ? true : false;
+
+    int actual = 0;
+    if (vsync_interval > 0 && SDL_SetRenderVSync(video_renderer, vsync_interval)) {
+        SDL_GetRenderVSync(video_renderer, &actual);
+    }
+    if (actual != vsync_interval || actual < 1) {           // not what we asked for: pace in software
+        SDL_SetRenderVSync(video_renderer, 0);
+        actual = 0;
+    }
+    video_vsync = (actual >= 1);
+    std::printf(video_vsync ? "[SDL] vsync every %i frame(s)\n" : "[SDL] vsync is off, using software pacing\n", actual);
 
     SDL_SetRenderLogicalPresentation(
         video_renderer,
@@ -223,11 +224,11 @@ enum events_output_state host_t::events_process_events()
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
         switch (event.type) {
-            case SDL_EVENT_KEY_DOWN:
-                return_value = KEYPRESS_EVENT;
-                break;
             case SDL_EVENT_QUIT:
                 return_value = QUIT_EVENT;
+                break;
+            case SDL_EVENT_KEY_DOWN:
+                if (return_value != QUIT_EVENT) return_value = KEYPRESS_EVENT;
                 break;
             case SDL_EVENT_DROP_FILE:
                 if (event.drop.data) {
@@ -273,7 +274,7 @@ enum events_output_state host_t::events_process_events()
 
     if (key_down(input_key_t::alt)) {
         if (key_pressed(input_key_t::a)) { video_change_contrast(); consume(input_key_t::a); }
-        if (key_pressed(input_key_t::d)) { video_change_scanlines_alpha(); consume(input_key_t::a); }
+        if (key_pressed(input_key_t::d)) { video_change_scanlines_alpha(); consume(input_key_t::d); }
         if (key_pressed(input_key_t::f)) { video_toggle_fullscreen(); consume(input_key_t::f); }
         if (key_pressed(input_key_t::q)) { return_value = QUIT_EVENT;  consume(input_key_t::q); }
         if (key_pressed(input_key_t::r)) { sys->reset();               consume(input_key_t::r); }
