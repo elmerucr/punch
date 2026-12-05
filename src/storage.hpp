@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -32,7 +33,7 @@ public:
     bool mount_drop(const char *path, bool is_dir);
 
     bool read_file(const char *path, std::vector<uint8_t> &out);
-    bool load_sprite(sprite_t &sprite, const uint8_t *blob);
+    bool load_sprite(sprite_t &sprite, std::span<const uint8_t> blob);
     bool load_sprite_file(sprite_t &sprite, const char *path);
 };
 

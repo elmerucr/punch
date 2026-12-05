@@ -24,6 +24,8 @@ private:
     std::chrono::time_point<std::chrono::steady_clock> end_of_frame_time;
     bool running;
 
+    sprite_t font_4x8;
+
     sprite_t bird;
     int8_t bird_dx;
     int8_t bird_dy;

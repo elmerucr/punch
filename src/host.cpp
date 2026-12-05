@@ -90,25 +90,34 @@ bool host_t::video_init()
     }
     printf("\n[SDL] Display now using backend '%s'\n", SDL_GetCurrentVideoDriver());
 
-	int num_displays = 0;
-	SDL_DisplayID *displays = SDL_GetDisplays(&num_displays);
-	printf("[SDL] Number of displays: %i\n", num_displays);
-	const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(*displays);
-	printf("[SDL] Desktop display mode: %ix%i\n", mode->w, mode->h);
-	if ((SCANLINES * mode->w / mode->h) > PIXELS_PER_SCANLINE) {
-		// display is wider than aspect ratio
-		video_scaling = mode->h / SCANLINES;
-		if ((mode->h % SCANLINES) == 0) {
-			video_scaling--;
-		}
-	} else {
-		video_scaling = mode->w / PIXELS_PER_SCANLINE;
-		if ((mode->w % PIXELS_PER_SCANLINE) == 0) {
-			video_scaling--;
-		}
-	}
-	SDL_free(displays);
-	if (video_scaling < 1) video_scaling = 1;
+    // Choose an integer window scale from the desktop size. If SDL can't tell
+    // us (no display, init failure, odd backend), fall back to a fixed scale.
+    constexpr int DEFAULT_SCALING = 3;
+    video_scaling = DEFAULT_SCALING;
+
+    int num_displays = 0;
+    SDL_DisplayID *displays = SDL_GetDisplays(&num_displays);
+    std::printf("[SDL] Number of displays: %i\n", num_displays);
+
+    const SDL_DisplayMode *mode =
+        (displays && num_displays > 0) ? SDL_GetDesktopDisplayMode(displays[0]) : nullptr;
+
+    if (mode && mode->w > 0 && mode->h > 0) {
+        std::printf("[SDL] Desktop display mode: %ix%i\n", mode->w, mode->h);
+        if ((SCANLINES * mode->w / mode->h) > PIXELS_PER_SCANLINE) {
+            // display is wider than aspect ratio
+            video_scaling = mode->h / SCANLINES;
+            if ((mode->h % SCANLINES) == 0) video_scaling--;
+        } else {
+            video_scaling = mode->w / PIXELS_PER_SCANLINE;
+            if ((mode->w % PIXELS_PER_SCANLINE) == 0) video_scaling--;
+        }
+    } else {
+        std::printf("[SDL] No desktop display mode available (%s), using %ix scaling\n",
+                    SDL_GetError(), DEFAULT_SCALING);
+    }
+    SDL_free(displays);                      // SDL_free(nullptr) is a no-op
+    if (video_scaling < 1) video_scaling = 1;
     printf("[SDL] Video scaling will be %i time%s\n", video_scaling, (video_scaling == 1) ? "" : "s");
 
     video_window = SDL_CreateWindow(

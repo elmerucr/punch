@@ -14,7 +14,7 @@
 // Version information
 // ---------------------------------------------------------------------
 constexpr const char *HYDRA_YEAR = "2026";
-constexpr const char *HYDRA_DATE = "1204";
+constexpr const char *HYDRA_DATE = "1205";
 
 // ---------------------------------------------------------------------
 //

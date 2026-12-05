@@ -8,6 +8,7 @@
 #include <iostream>
 #include <thread>
 #include "system.hpp"
+#include "font_4x8.hpp"
 #include "host.hpp"
 #include "nerve.hpp"
 #include "rca.hpp"
@@ -65,8 +66,10 @@ void system_t::reset()
     // reset ram
     std::ranges::fill(ram, 0);
 
-
     alloc_ptr = RAM_HEAP_START;
+
+    storage->load_sprite(font_4x8, font_4x8_data);
+    vdc->set_font(font_4x8);
 
     storage->load_sprite(bird, bird_data);
     bird_dx = 1;
@@ -159,6 +162,8 @@ void system_t::run()
 
         // hydra
         vdc->blit_sprite(hydra);
+
+        vdc->text(12, 22, "Hero is moving around!", 0xd8);
 
         // process TICK
         nerve->call("TICK");

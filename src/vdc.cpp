@@ -25,7 +25,8 @@ void vdc_t::blit_sprite(
     bool     flip_y,
     bool     double_x,
     bool     double_y,
-    uint8_t  sprite_count
+    uint8_t  sprite_count,
+    uint8_t  color_override
 )
 {
     if (!ram) return;
@@ -85,44 +86,47 @@ void vdc_t::blit_sprite(
         return;
     }
 
-    // 3. Locate the requested `sprite_id` frame in `ram` and verify that the
-    //    entire `sprite_w * sprite_h` frame fits within `RAM_SIZE`.
-    uint32_t offset = static_cast<uint32_t>(sprite_id) * sprite_w * sprite_h;
-    gfx_addr = (gfx_addr + offset) & (RAM_SIZE - 1);
+    // 3. Locate the requested frame. Reads wrap modulo RAM_SIZE (same policy
+    //    as tilemap reads), so there is no out-of-range case to reject.
+    const uint32_t frame_addr =
+        (gfx_addr + static_cast<uint32_t>(sprite_id) * sprite_w * sprite_h) & (RAM_SIZE - 1);
 
-    const std::size_t sprite_bytes = static_cast<std::size_t>(sprite_w) * sprite_h;
-    if (static_cast<std::size_t>(gfx_addr) + sprite_bytes > RAM_SIZE) {
-        return;
-    }
+    // 4. Blit clipped screen pixels. Per-pixel flip/double math is hoisted:
+    //    each row starts at a precomputed source column `sx` and walks it by
+    //    `step` (+1, or -1 when flipped).
+    const int sw    = static_cast<int>(sprite_w);
+    const int sh    = static_cast<int>(sprite_h);
+    const int off_x = dst_x - orig_dst_x;           // output columns clipped off the left (>= 0)
+    const int step  = flip_x ? -1 : 1;
 
-    // 4. Blit clipped screen pixels by mapping each visible destination pixel
-    //    back to its source texel `(sx, sy)` in the unflipped sprite frame:
-    //      - `(dst_x - orig_dst_x) + dx` / `(dst_y - orig_dst_y) + dy` gives
-    //        the exact offset within the unclipped (and possibly 2x-scaled)
-    //        destination box, even when the left or top edge was clipped.
-    //      - Shifting right by 1 (`>> 1`) duplicates each source texel across 2
-    //        output pixels/scanlines when `double_x` / `double_y` is active.
-    //      - Applying `(sprite_w - 1) - unflipped_sx` / `(sprite_h - 1) - unflipped_sy`
-    //        mirrors around the full sprite dimensions, keeping clipped edges
-    //        aligned with the flipped sprite's opposite side.
-    const uint8_t* __restrict sprite_base = ram + gfx_addr;
+    // With double_x each texel covers two output pixels, and a left clip can
+    // start us on the second of the two (`second0`).
+    const int  u0       = double_x ? (off_x >> 1) : off_x;
+    const int  sx_start = flip_x ? (sw - 1 - u0) : u0;
+    const bool second0  = double_x && (off_x & 1);
+
     uint8_t* __restrict dst_row = buffer.data() + (dst_y * PIXELS_PER_SCANLINE) + dst_x;
 
     for (int dy = 0; dy < h_clip; ++dy) {
         const int screen_off_y = (dst_y - orig_dst_y) + dy;
         const int unflipped_sy = double_y ? (screen_off_y >> 1) : screen_off_y;
-        const int sy = flip_y ? ((static_cast<int>(sprite_h) - 1) - unflipped_sy) : unflipped_sy;
-        const uint8_t* __restrict src_row = sprite_base + (sy * static_cast<int>(sprite_w));
+        const int sy = flip_y ? ((sh - 1) - unflipped_sy) : unflipped_sy;
+        const uint32_t row = frame_addr + static_cast<uint32_t>(sy * sw);
 
-        for (int dx = 0; dx < w_clip; ++dx) {
-            const int screen_off_x = (dst_x - orig_dst_x) + dx;
-            const int unflipped_sx = double_x ? (screen_off_x >> 1) : screen_off_x;
-            const int sx = flip_x ? ((static_cast<int>(sprite_w) - 1) - unflipped_sx) : unflipped_sx;
+        int sx = sx_start;
 
-            // Index 0x00 is transparent; only write non-zero palette indices.
-            const uint8_t val = src_row[sx];
-            if (val) {
-                dst_row[dx] = val;
+        if (!double_x) {
+            for (int dx = 0; dx < w_clip; ++dx, sx += step) {
+                const uint8_t val = ram[(row + static_cast<uint32_t>(sx)) & (RAM_SIZE - 1)];
+                if (val) dst_row[dx] = color_override ? color_override : val;
+            }
+        } else {
+            bool second = second0;
+            for (int dx = 0; dx < w_clip; ++dx) {
+                const uint8_t val = ram[(row + static_cast<uint32_t>(sx)) & (RAM_SIZE - 1)];
+                if (val) dst_row[dx] = color_override ? color_override : val;
+                if (second) sx += step;
+                second = !second;
             }
         }
 
@@ -261,5 +265,29 @@ void vdc_t::line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t col)
             err += dx;
             y += sy;
         }
+    }
+}
+
+void vdc_t::text(int16_t x, int16_t y, const char *str, uint8_t tint)
+{
+    if (!str || font.sprite_w == 0 || font.sprite_h == 0) return;
+
+    sprite_t g = font;                       // size, address, scale flags from the font
+    g.color_override = tint;
+
+    const int adv_x = font.sprite_w * (font.double_x ? 2 : 1);
+    const int adv_y = font.sprite_h * (font.double_y ? 2 : 1);
+
+    int cx = x, cy = y;
+    for (const uint8_t *p = reinterpret_cast<const uint8_t *>(str); *p; ++p) {
+        if (*p == '\n') { cx = x; cy += adv_y; continue; }
+        if (cy >= SCANLINES) break;          // everything below is off-screen
+        if (cx < PIXELS_PER_SCANLINE) {      // skip glyphs past the right edge
+            g.sprite_id = *p;
+            g.dst_x = static_cast<int16_t>(cx);
+            g.dst_y = static_cast<int16_t>(cy);
+            blit_sprite(g);                  // clips partial glyphs at left/top
+        }
+        cx += adv_x;
     }
 }

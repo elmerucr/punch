@@ -25,6 +25,7 @@ struct sprite_t {
     uint16_t sprite_h{};
     uint8_t  sprite_id{};
     uint8_t  sprite_count{};
+    uint8_t  color_override{};
     bool     flip_x{};
     bool     flip_y{};
     bool     double_x{};
@@ -40,6 +41,8 @@ class vdc_t {
 private:
     // Non-owning pointer to `system_t::ram` (`RAM_SIZE` bytes).
     uint8_t *ram;
+
+    sprite_t font{};
 
 public:
     explicit vdc_t(uint8_t *r) : ram(r) {}
@@ -79,7 +82,8 @@ public:
         bool     flip_y,
         bool     double_x,
         bool     double_y,
-        uint8_t  sprite_count = 0
+        uint8_t  sprite_count = 0,
+        uint8_t  color_override = 0
     );
 
     // Convenience overload that unpacks a `sprite_t` descriptor reference and
@@ -96,7 +100,8 @@ public:
             s.flip_y,
             s.double_x,
             s.double_y,
-            s.sprite_count
+            s.sprite_count,
+            s.color_override
         );
     }
 
@@ -135,6 +140,11 @@ public:
     // Draws a line from `(x0, y0)` to `(x1, y1)` in palette index `col`
     // using Bresenham's algorithm and `pset` for bounds clipping.
     void line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t col);
+
+    // font explanation to be done...
+    // to be done...
+    void set_font(const sprite_t &f) { font = f; }
+    void text(int16_t x, int16_t y, const char *str, uint8_t tint = 0);
 };
 
 #endif // VDC_HPP

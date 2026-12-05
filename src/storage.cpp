@@ -7,6 +7,7 @@
 #include "storage.hpp"
 
 #include <cstdio>
+#include <cstring>
 #include <physfs.h>
 
 #include "system.hpp"
@@ -36,7 +37,7 @@ bool storage_t::read_file(const char *path, std::vector<uint8_t> &out)
     }
 
     const PHYSFS_sint64 file_len = PHYSFS_fileLength(file);
-    if (file_len < 10) {
+    if (file_len < 0 || file_len > static_cast<PHYSFS_sint64>(RAM_SIZE)) {
         PHYSFS_close(file);
         return false;
     }
@@ -53,36 +54,31 @@ bool storage_t::read_file(const char *path, std::vector<uint8_t> &out)
     return true;
 }
 
-bool storage_t::load_sprite(sprite_t &sprite, const uint8_t *blob)
+bool storage_t::load_sprite(sprite_t &sprite, std::span<const uint8_t> blob)
 {
-    if (!sys || !blob) {
+    constexpr std::size_t HEADER_SIZE = 10;
+
+    if (!sys || blob.size() < HEADER_SIZE) {
         return false;
     }
 
-    // Verify 5-byte ASCII magic signature "hydra"
     if (blob[0] != 'h' || blob[1] != 'y' || blob[2] != 'd' || blob[3] != 'r' || blob[4] != 'a') {
         return false;
     }
 
-    // Big-endian uint16_t width and height, followed by uint8_t frame/tile count
-    const uint16_t w = static_cast<uint16_t>(
-        (static_cast<uint16_t>(blob[5]) << 8) | static_cast<uint16_t>(blob[6])
-    );
-    const uint16_t h = static_cast<uint16_t>(
-        (static_cast<uint16_t>(blob[7]) << 8) | static_cast<uint16_t>(blob[8])
-    );
-    const uint8_t count = blob[9];
+    const uint16_t w = static_cast<uint16_t>((blob[5] << 8) | blob[6]);
+    const uint16_t h = static_cast<uint16_t>((blob[7] << 8) | blob[8]);
+    const uint8_t count = blob[9];          // 0 means 256 frames
+    const std::size_t frames = count ? count : 256;
 
-    if (w == 0 || h == 0 || count == 0 || w > 512 || h > 512) {
+    if (w == 0 || h == 0 || w > MAX_SPRITE_WIDTH || h > MAX_SPRITE_HEIGHT) {
         return false;
     }
 
     const std::size_t payload_size =
-        static_cast<std::size_t>(w) *
-        static_cast<std::size_t>(h) *
-        static_cast<std::size_t>(count);
+        static_cast<std::size_t>(w) * h * frames;                // at most 512*512*255
 
-    if (payload_size > static_cast<std::size_t>(UINT32_MAX)) {
+    if (payload_size > blob.size() - HEADER_SIZE) {
         return false;
     }
 
@@ -91,7 +87,7 @@ bool storage_t::load_sprite(sprite_t &sprite, const uint8_t *blob)
         return false;
     }
 
-    std::memcpy(sys->ram.data() + addr, blob + 10, payload_size);
+    std::memcpy(sys->ram.data() + addr, blob.data() + HEADER_SIZE, payload_size);
 
     sprite = {
         .gfx_addr     = addr,
@@ -117,7 +113,7 @@ bool storage_t::load_sprite_file(sprite_t &sprite, const char *path)
         return false;
     }
 
-    return load_sprite(sprite, temp_buffer.data());
+    return load_sprite(sprite, temp_buffer);
 }
 
 void storage_t::physfs_init_host()
