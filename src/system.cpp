@@ -8,12 +8,16 @@
 #include <iostream>
 #include <thread>
 #include "system.hpp"
-#include "font_4x8.hpp"
+#include "fonts.hpp"
 #include "host.hpp"
 #include "nerve.hpp"
 #include "rca.hpp"
 #include "storage.hpp"
 #include "vdc.hpp"
+
+constexpr uint8_t stadhuis_data[] = {
+    #embed "stadhuis.bin"
+};
 
 constexpr uint8_t hero_data[] = {
     #embed "hero.bin"
@@ -21,10 +25,6 @@ constexpr uint8_t hero_data[] = {
 
 constexpr uint8_t hydra_data[] = {
     #embed "hydra.bin"
-};
-
-constexpr uint8_t bird_data[] = {
-    #embed "bird.bin"
 };
 
 constexpr uint8_t swordmaster_data[] = {
@@ -71,9 +71,10 @@ void system_t::reset()
     storage->load_sprite(font_4x8, font_4x8_data);
     vdc->set_font(font_4x8);
 
-    storage->load_sprite(bird, bird_data);
-    bird_dx = 1;
-    bird_dy = 1;
+    storage->load_sprite(font_cbm_8x8, font_cbm_8x8_data);
+    //vdc->set_font(font_cbm_8x8);
+
+    storage->load_sprite(stadhuis, stadhuis_data);
 
     storage->load_sprite(swordmaster, swordmaster_data);
 
@@ -116,6 +117,8 @@ void system_t::run()
 
         vdc->clear(0x93);
 
+        vdc->blit_sprite(stadhuis);
+
         vdc->blit_tilemap(
             0x000080,
             136, y,
@@ -148,11 +151,6 @@ void system_t::run()
         y++;
         if (y == 32) { y = 0; }
 
-        // bird
-        bird.dst_x += bird_dx; if ((bird.dst_x == 0) || (bird.dst_x == PIXELS_PER_SCANLINE - bird.sprite_w)) bird_dx = -bird_dx;
-        bird.dst_y += bird_dy; if ((bird.dst_y == 0) || (bird.dst_y == SCANLINES - bird.sprite_h)) bird_dy = -bird_dy;
-        vdc->blit_sprite(bird);
-
         // hero
         hero.flip_x = hor_flip;
         hero.flip_y = ver_flip;
@@ -163,7 +161,7 @@ void system_t::run()
         // hydra
         vdc->blit_sprite(hydra);
 
-        vdc->text(12, 22, "Hero is moving around!", 0xd8);
+        vdc->text(32, 12, "Hero is moving around!", 0xd8);
 
         // process TICK
         nerve->call("TICK");

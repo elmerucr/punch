@@ -14,7 +14,7 @@
 // Version information
 // ---------------------------------------------------------------------
 constexpr const char *HYDRA_YEAR = "2026";
-constexpr const char *HYDRA_DATE = "1205";
+constexpr const char *HYDRA_DATE = "1207";
 
 // ---------------------------------------------------------------------
 //
@@ -25,17 +25,24 @@ static_assert(std::has_single_bit(RAM_SIZE), "RAM_SIZE must be a power of two");
 static constexpr uint32_t RAM_HEAP_START = 0x0020000;
 static constexpr uint32_t RAM_INVALID_ADDR = 0xFFFFFFFFu;
 
-inline constexpr int PIXELS_PER_SCANLINE = 320;
-inline constexpr int SCANLINES           = 180;
-inline constexpr int FPS                 = 60;
+inline constexpr int PIXELS_PER_SCANLINE  = 320;
+inline constexpr int SCANLINES            = 180;
+inline constexpr int FPS                  = 60;
+inline constexpr int SAMPLE_RATE          = 48000;
+inline constexpr double AUDIO_BUFFER      = 8000.0;
+inline constexpr int SID_CLOCK            = 985248;
+inline constexpr int SID_CYCLES_PER_FRAME = (SID_CLOCK/FPS);
 
 inline constexpr uint16_t MAX_SPRITE_WIDTH  = 512;
 inline constexpr uint16_t MAX_SPRITE_HEIGHT = 512;
 
 // Using Atari GTIA colors of https://lospec.com/palette-list/atari-8-bit-family-gtia
+// Index 0 is transparent internally, so index 1 is pure black as well, linear up to ff... (20261206)
 inline constexpr uint32_t palette[256] = {
-    0xff000000, 0xff111111, 0xff222222, 0xff333333, 0xff444444, 0xff555555, 0xff666666, 0xff777777,
-    0xff888888, 0xff999999, 0xffaaaaaa, 0xffbbbbbb, 0xffcccccc, 0xffdddddd, 0xffeeeeee, 0xffffffff,
+    // 0xff000000, 0xff111111, 0xff222222, 0xff333333, 0xff444444, 0xff555555, 0xff666666, 0xff777777,
+    // 0xff888888, 0xff999999, 0xffaaaaaa, 0xffbbbbbb, 0xffcccccc, 0xffdddddd, 0xffeeeeee, 0xffffffff,
+    0xff000000, 0xff000000, 0xff121212, 0xff242424, 0xff373737, 0xff494949, 0xff5b5b5b, 0xff6d6d6d,
+    0xff808080, 0xff929292, 0xffa4a4a4, 0xffb6b6b6, 0xffc8c8c8, 0xffdbdbdb, 0xffededed, 0xffffffff,
     0xff190700, 0xff2a1800, 0xff3b2900, 0xff4c3a00, 0xff5d4b00, 0xff6e5c00, 0xff7f6d00, 0xff907e09,
     0xffa18f1a, 0xffb3a02b, 0xffc3b13c, 0xffd4c24d, 0xffe5d35e, 0xfff7e46f, 0xfffff582, 0xffffff96,
     0xff310000, 0xff3f0000, 0xff531700, 0xff642800, 0xff753900, 0xff864a00, 0xff975b0a, 0xffa86c1b,

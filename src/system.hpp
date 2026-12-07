@@ -25,11 +25,9 @@ private:
     bool running;
 
     sprite_t font_4x8;
+    sprite_t font_cbm_8x8;
 
-    sprite_t bird;
-    int8_t bird_dx;
-    int8_t bird_dy;
-
+    sprite_t stadhuis;
     sprite_t swordmaster;
     sprite_t hero;
     sprite_t hydra;

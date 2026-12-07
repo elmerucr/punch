@@ -6,5 +6,6 @@ add_library(system STATIC
     nerve.cpp
     storage.cpp
     system.cpp
+    timer.cpp
     vdc.cpp
 )
