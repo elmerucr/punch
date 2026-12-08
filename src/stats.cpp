@@ -82,9 +82,9 @@ void stats_t::process_parameters()
 		snprintf(statistics_string, 256,
 			" frametime:%7.2f ms      host cpu:%6.1f %%\n"
 			"      core:%7.2f ms   audiobuffer: %5.1f ms\n"
-			"                          framerate:%6.1f fps\n",
+			" devicebuf:%7.2f ms     framerate:%6.1f fps\n",
 			(smoothed_core_per_frame+smoothed_idle_per_frame)/1000, cpu_percentage,
 			smoothed_core_per_frame/1000, smoothed_audio_queue_size_ms,
-			smoothed_framerate);
+			audio_device_ms, smoothed_framerate);
 	}
 }

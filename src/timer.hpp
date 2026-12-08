@@ -51,7 +51,7 @@ public:
 
     void stop() { active = false; }
 
-    void run(int cycles) {
+    void run(int64_t cycles) {
         if (!active) return;
         cycles_left -= cycles;
         while (cycles_left <= 0) {

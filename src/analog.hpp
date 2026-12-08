@@ -91,31 +91,31 @@ private:
 
 	bool gate_open;
 
-	uint32_t phase;
-	uint32_t phase_delta;
-	double   phase_remainder;
+	uint32_t phase{0};
+	uint32_t phase_delta{0};
+	double   phase_remainder{0.0};
 
-	double	frequency, _frequency;
+	double	frequency{0.0}, _frequency{0.0};
 	void 	set_frequency();		// translates digital frequency to real frequency
 
-	enum waveforms waveform;
+	enum waveforms waveform{SINE};
 
-	uint16_t square_duty;
-	uint16_t digital_freq;
+	uint16_t square_duty{0x8000};	// 50%
+	uint16_t digital_freq{0};
 
 	// volume envelope is a finite stage machine
 	enum envelope_stages envelope_stage;	// current stage
-	double envelope;			// current value
-	double envelope_target;			// what is aimed for within current stage
+	double envelope{0.0};			// current value
+	double envelope_target{0.0};			// what is aimed for within current stage
 
-	uint32_t stage_samples;			// no of samples needed to finish current stage
+	uint32_t stage_samples{1};		// no of samples needed to finish current stage
 						// calculated at each start of a new stage
-	uint32_t stage_samples_remaining;
+	uint32_t stage_samples_remaining{0};
 
-	uint32_t envelope_phase;
-	uint32_t envelope_phase_delta;
+	uint32_t envelope_phase{0};
+	uint32_t envelope_phase_delta{0};
 
-	double   envelope_change;
+	double   envelope_change{0.0};
 
 	uint16_t attack;	// 0.0 -  6553.5 ms = 0.0000-6.5536s
 	uint16_t decay;		// 0   - 65535   ms
@@ -131,11 +131,11 @@ private:
 					// so values 1-128
 	double   pitch_equal_tempered_scale[256];
 
-	uint32_t pitch_samples;
-	uint32_t pitch_samples_remaining;
+	uint32_t pitch_samples{1};
+	uint32_t pitch_samples_remaining{0};
 
-	uint32_t pitch_bend_phase;
-	uint32_t pitch_bend_phase_delta;
+	uint32_t pitch_bend_phase{0};
+	uint32_t pitch_bend_phase_delta{0};
 
 	void     pitch_bend_reset();
 	double   pitch_bend();

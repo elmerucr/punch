@@ -48,10 +48,11 @@ private:
 
 	// Audio related
 	SDL_AudioStream *audio_stream = nullptr;
-	SDL_AudioDeviceID audio_device;
 	SDL_AudioSpec audio_spec;
-	double audio_bytes_per_ms;
-	uint8_t audio_bytes_per_sample;
+	double audio_bytes_per_ms{0.0};
+	uint8_t audio_bytes_per_sample{0};
+	int audio_device_frames{0};		// device buffer size as reported by the device
+	double audio_device_ms{0.0};
 	void audio_init();
 	void audio_cleanup();
 
@@ -84,8 +85,17 @@ public:
     ~host_t();
 
 	// Audio related
-	inline void queue_audio(void *buffer, unsigned size) { SDL_PutAudioStreamData(audio_stream, buffer, size); }
-	inline unsigned int get_queued_audio_size_bytes() { return SDL_GetAudioStreamAvailable(audio_stream); }
+	inline bool audio_available() const { return audio_stream != nullptr; }
+	inline void queue_audio(void *buffer, unsigned size) { if (audio_stream) SDL_PutAudioStreamData(audio_stream, buffer, size); }
+	// bytes (in the format of the data put in) still waiting in the stream, 0 if unavailable
+	inline unsigned int get_queued_audio_size_bytes() {
+		if (!audio_stream) return 0;
+		int n = SDL_GetAudioStreamQueued(audio_stream);
+		return (n > 0) ? static_cast<unsigned int>(n) : 0;
+	}
+	inline double get_queued_audio_ms() { return get_queued_audio_size_bytes() / audio_bytes_per_ms; }
+	// size of the buffer inside the audio device, this is not included in the queued amount
+	inline double get_audio_device_ms() { return audio_device_ms; }
 	inline uint8_t get_bytes_per_sample() { return audio_bytes_per_sample; }
 	inline double get_bytes_per_ms() { return audio_bytes_per_ms; }
 

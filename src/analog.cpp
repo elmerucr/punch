@@ -11,6 +11,22 @@
 #include <cstdio>
 
 /*
+ * Translation of the 16 bit digital frequency to Hz. Must be based on
+ * the same clock as the music_notes table below (PAL, 985248Hz).
+ */
+static constexpr double SID_PAL_CLOCK   = 985248.0;
+static constexpr double SID_FREQ_FACTOR = SID_PAL_CLOCK / 16777216.0;	// 2^24
+
+/*
+ * The phase of an envelope or pitch bend stage reaches TABLE_SIZE exactly
+ * on the last step of that stage. Keep table lookups within bounds.
+ */
+static inline uint32_t table_index(uint32_t phase)
+{
+	return (phase < static_cast<uint32_t>(TABLE_SIZE)) ? phase : static_cast<uint32_t>(TABLE_SIZE) - 1;
+}
+
+/*
  * The following table is based on a SID clock frequency of 985248Hz
  * (PAL). Calculations were made according to Codebase64 article:
  * https://codebase64.org/doku.php?id=base:how_to_calculate_your_own_sid_frequency_table
@@ -246,7 +262,7 @@ void analog_ic::run(uint16_t no_samples, int16_t *buffer)
 					envelope_change = envelope_target;
 					envelope_phase = envelope_phase_delta = 0;
 					stage_samples = stage_samples_remaining =
-						((SAMPLE_RATE * attack) / 10000) + 1;
+						(((uint64_t)SAMPLE_RATE * attack) / 10000) + 1;
 					//printf("Attack: %0.1f ms --> %u samples\n", (double)attack/10, stage_samples);
 
 					pitch_bend_reset();
@@ -270,7 +286,7 @@ void analog_ic::run(uint16_t no_samples, int16_t *buffer)
 						envelope_change = envelope - envelope_target;
 						envelope_phase = envelope_phase_delta = 0;
 						stage_samples = stage_samples_remaining
-							= ((SAMPLE_RATE * decay) / 1000) + 1;
+							= (((uint64_t)SAMPLE_RATE * decay) / 1000) + 1;
 						//printf("Decay: %u ms --> %u samples\n", decay, stage_samples);
 					}
 				} else {
@@ -279,7 +295,7 @@ void analog_ic::run(uint16_t no_samples, int16_t *buffer)
 					envelope_change = envelope;
 					envelope_phase = envelope_phase_delta = 0;
 					stage_samples = stage_samples_remaining =
-						((SAMPLE_RATE * release) / 1000) + 1;
+						(((uint64_t)SAMPLE_RATE * release) / 1000) + 1;
 					//printf("Release: %u ms --> %u samples\n", release, stage_samples);
 				}
 				break;
@@ -290,7 +306,7 @@ void analog_ic::run(uint16_t no_samples, int16_t *buffer)
 				envelope_phase += (TABLE_SIZE + envelope_phase_delta) / stage_samples;
 				envelope_phase_delta = (TABLE_SIZE + envelope_phase_delta) % stage_samples;
 
-				envelope = envelope_target + (exponential_decrease[envelope_phase] * envelope_change);
+				envelope = envelope_target + (exponential_decrease[table_index(envelope_phase)] * envelope_change);
 
 				if (gate_open) {
 					//stage_samples--;
@@ -305,7 +321,7 @@ void analog_ic::run(uint16_t no_samples, int16_t *buffer)
 					envelope_change = envelope;
 					envelope_phase = envelope_phase_delta = 0;
 					stage_samples = stage_samples_remaining =
-						((SAMPLE_RATE * release) / 1000) + 1;
+						(((uint64_t)SAMPLE_RATE * release) / 1000) + 1;
 					//printf("Release: %u ms --> %u samples\n", release, stage_samples);
 				}
 				break;
@@ -320,7 +336,7 @@ void analog_ic::run(uint16_t no_samples, int16_t *buffer)
 					envelope_change = envelope;
 					envelope_phase = envelope_phase_delta = 0;
 					stage_samples = stage_samples_remaining =
-						((SAMPLE_RATE * release) / 1000) + 1;
+						(((uint64_t)SAMPLE_RATE * release) / 1000) + 1;
 					//printf("Release: %u ms --> %u samples\n", release, stage_samples);
 				}
 				break;
@@ -330,7 +346,7 @@ void analog_ic::run(uint16_t no_samples, int16_t *buffer)
 				envelope_phase += (TABLE_SIZE + envelope_phase_delta) / stage_samples;
 				envelope_phase_delta = (TABLE_SIZE + envelope_phase_delta) % stage_samples;
 
-				envelope = exponential_decrease[envelope_phase] * envelope_change;
+				envelope = exponential_decrease[table_index(envelope_phase)] * envelope_change;
 
 				if (gate_open) {
 					envelope_stage = ATTACK;
@@ -339,7 +355,7 @@ void analog_ic::run(uint16_t no_samples, int16_t *buffer)
 					envelope_change = envelope_target - envelope;
 					envelope_phase = envelope_phase_delta = 0;
 					stage_samples = stage_samples_remaining =
-						((SAMPLE_RATE * attack) / 10000) + 1;
+						(((uint64_t)SAMPLE_RATE * attack) / 10000) + 1;
 					//printf("Attack: %0.1f ms --> %u samples\n", (double)attack/10, stage_samples);
 
 					pitch_bend_reset();
@@ -370,6 +386,7 @@ void analog_ic::run(uint16_t no_samples, int16_t *buffer)
 					break;
 				case SAWTOOTH:
 					*buffer = 32767 * sawtooth_amplitude[phase];
+					break;
 				case NOISE:
 					*buffer = (int16_t)((uniform_white_noise.next_byte() << 8) | uniform_white_noise.next_byte());
 					break;
@@ -394,7 +411,6 @@ void analog_ic::run(uint16_t no_samples, int16_t *buffer)
 			*buffer = 0;
 		}
 
-		*buffer *= envelope;
 		buffer++;
 	}
 }
@@ -402,13 +418,13 @@ void analog_ic::run(uint16_t no_samples, int16_t *buffer)
 void analog_ic::set_frequency()
 {
 	// PAL sid translation from 16bit register to real frequency
-	frequency = digital_freq / ((256*256*256) / 985248);
+	frequency = digital_freq * SID_FREQ_FACTOR;
 }
 
 void analog_ic::pitch_bend_reset()
 {
 	pitch_samples = pitch_samples_remaining =
-		((SAMPLE_RATE * pitch_bend_duration) / 10000);
+		(((uint64_t)SAMPLE_RATE * pitch_bend_duration) / 10000);
 	pitch_bend_phase = pitch_bend_phase_delta = 0;
 }
 
@@ -420,7 +436,7 @@ double analog_ic::pitch_bend()
 		pitch_bend_phase_delta = (TABLE_SIZE + pitch_bend_phase_delta) % pitch_samples;
 
 		double result =
-			(exponential_decrease[pitch_bend_phase] *
+			(exponential_decrease[table_index(pitch_bend_phase)] *
 			(pitch_equal_tempered_scale[pitch_factor] - 1.0)) + 1.0;
 
 		if (pitch_bend_on) {

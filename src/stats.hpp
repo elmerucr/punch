@@ -35,6 +35,7 @@ private:
 
 	double audio_queue_size_ms;
 	double smoothed_audio_queue_size_ms;
+	double audio_device_ms{0.0};        // buffer inside the audio device, constant
 
 	double core_per_frame;
 	double smoothed_core_per_frame;
@@ -43,7 +44,7 @@ private:
 
 	double cpu_percentage;
 
-	char statistics_string[256];
+	char statistics_string[256]{};
 
 	system_t *system;
 
@@ -74,6 +75,8 @@ public:
 	{
 		audio_queue_size_ms = b;
 	}
+
+	inline void set_audio_device_ms(double d) { audio_device_ms = d; }
 
 	inline double get_smoothed_audio_queue_size_ms() { return smoothed_audio_queue_size_ms; }
 

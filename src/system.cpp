@@ -5,6 +5,7 @@
 // ---------------------------------------------------------------------
 
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <thread>
 #include "system.hpp"
@@ -69,6 +70,13 @@ void system_t::reset()
 
     alloc_ptr = RAM_HEAP_START;
 
+    sound->reset();
+
+    timers[0].stop();
+    timers[1].stop();
+    timers[2].stop();
+    timers[3].stop();
+
     storage->load_sprite(font_4x8, font_4x8_data);
     vdc->set_font(font_4x8);
 
@@ -88,9 +96,23 @@ void system_t::reset()
 
 void system_t::run()
 {
+    for (int i=0x80; i<0x88; i++) {
+        sound->io_write_byte(i, 0x7f);
+    }
+    sound->io_write_byte(0x40,0x03);
+
     int16_t y = 0;
+    uint8_t t = 0;
 
     stats->reset();
+    stats->set_audio_device_ms(host->get_audio_device_ms());
+
+	// Audio rate control (see loop below)
+	const double audio_target_ms = AUDIO_BUFFER_SIZE / host->get_bytes_per_ms();
+	constexpr double AUDIO_FILTER         = 0.1;	// low-pass on measured level, per frame
+	constexpr double AUDIO_GAIN           = 0.02;	// correction per unit of relative level error
+	constexpr double AUDIO_MAX_CORRECTION = 0.002;	// +/- 0.2% cycles per frame
+	double audio_level_filtered = audio_target_ms;	// start without transient
 
 	end_of_frame_time = std::chrono::steady_clock::now();
 
@@ -99,18 +121,22 @@ void system_t::run()
     while (running) {
 
 		/*
-		 * Audio: Measure audio_buffer and determine audio_cycles to run
+		 * Audio: Measure the audio buffer level at the start of the
+		 * frame and determine audio_cycles to run. A proportional
+		 * correction on a filtered level keeps the buffer near its
+		 * target, while pitch and tempo change by 0.2% at most.
 		 */
-		uint32_t audio_buffer_bytes = host->get_queued_audio_size_bytes();
-		stats->set_queued_audio_ms(audio_buffer_bytes / host->get_bytes_per_ms());
+		const double audio_level_ms = host->get_queued_audio_ms();
+		stats->set_queued_audio_ms(audio_level_ms);
 
-		int32_t audio_cycles = SID_CYCLES_PER_FRAME;
-
-		if (audio_buffer_bytes > (AUDIO_BUFFER_SIZE * 1.2)) {
-			audio_cycles -= SID_CYCLES_PER_FRAME / 5;
-		} else if (audio_buffer_bytes < (AUDIO_BUFFER_SIZE * 0.8)) {
-			audio_cycles += SID_CYCLES_PER_FRAME / 5;
+		double audio_correction = 0.0;
+		if (host->audio_available()) {
+			audio_level_filtered += AUDIO_FILTER * (audio_level_ms - audio_level_filtered);
+			const double audio_error = (audio_level_filtered - audio_target_ms) / audio_target_ms;
+			audio_correction = std::clamp(-AUDIO_GAIN * audio_error, -AUDIO_MAX_CORRECTION, AUDIO_MAX_CORRECTION);
 		}
+
+		const int32_t audio_cycles = std::lround(SID_CYCLES_PER_FRAME * (1.0 + audio_correction));
 
         if (host->events_process_events() == QUIT_EVENT) running = false;
 
@@ -119,6 +145,10 @@ void system_t::run()
 		// 	core->sound->run(audio_cycles - sound_cycle_saldo);
 		// }
         sound->run(audio_cycles);
+
+        if (t == 30) sound->io_write_byte(0x40,0x02);
+        if (t == 0) sound->io_write_byte(0x40,0x03);
+        t++; if (t == 60) t = 0;
 
         const bool ver_flip   = host->key_down(input_key_t::v);
         const bool hor_flip   = host->key_down(input_key_t::h);

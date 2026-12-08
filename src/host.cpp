@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <vector>
 
 #include "host.hpp"
 #include "common.hpp"
@@ -18,6 +19,10 @@
 #include "system.hpp"
 
 namespace {
+
+// Audio latency settings
+constexpr int AUDIO_DEVICE_SAMPLE_FRAMES = 512;	// requested device buffer size (frames), the driver may round up
+constexpr int AUDIO_PREFILL_MS = 25;		// silence queued before the device starts
 
 inline uint32_t video_blend(uint32_t c0, uint32_t c1, uint8_t alpha)
 {
@@ -438,6 +443,15 @@ void host_t::audio_init()
 	}
 	printf("\n");
 
+	/*
+	 * Ask for a small device buffer. This must be set before the device
+	 * is opened. The default depends on the sample rate (about 21 ms
+	 * at 48 kHz) and is a large part of the total latency.
+	 */
+	char frames_string[16];
+	snprintf(frames_string, sizeof(frames_string), "%d", AUDIO_DEVICE_SAMPLE_FRAMES);
+	SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, frames_string);
+
 	// What's this all about???
 	SDL_zero(audio_spec);
 
@@ -448,15 +462,17 @@ void host_t::audio_init()
 	audio_spec.format = SDL_AUDIO_F32;
 	audio_spec.channels = 2;
 
+	audio_bytes_per_sample = SDL_AUDIO_BITSIZE(audio_spec.format) / 8;
+	audio_bytes_per_ms = (double)SAMPLE_RATE * audio_spec.channels * audio_bytes_per_sample / 1000;
+
 	/*
 	 * Open audio device, allowing any changes to the specification
 	 */
     audio_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &audio_spec, nullptr, nullptr);
     if (!audio_stream) {
-        SDL_Log("[SDL] Couldn't create audio stream: %s", SDL_GetError());
-		// this is not enough and even wrong...
-		// consider a system without audio support?
-        return SDL_Quit();
+        // no audio: carry on silently, queue_audio() and friends check for this
+        SDL_Log("[SDL] Couldn't create audio stream: %s (continuing without audio)", SDL_GetError());
+        return;
     }
 
 	printf("[SDL] audio now using backend '%s'\n", SDL_GetCurrentAudioDriver());
@@ -468,18 +484,40 @@ void host_t::audio_init()
 	printf("[SDL]  bitsize    : %d\n", SDL_AUDIO_BITSIZE(audio_spec.format));
 	printf("[SDL]  channels   : %d\n", audio_spec.channels);
 
-	audio_bytes_per_sample = SDL_AUDIO_BITSIZE(audio_spec.format) / 8;
 	printf("[SDL] audio is using %d bytes per sample per channel\n", audio_bytes_per_sample);
-
-	audio_bytes_per_ms = (double)SAMPLE_RATE * audio_spec.channels * audio_bytes_per_sample / 1000;
 	printf("[SDL] audio is using %f bytes per ms\n", audio_bytes_per_ms);
 
-	printf("[SDL] start audio\n");
+	/*
+	 * audio_spec above is what was requested for the stream, ask the
+	 * device what it really uses (SDL converts if they differ).
+	 */
+	SDL_AudioSpec device_spec;
+	SDL_zero(device_spec);
+	int device_frames = 0;
+	if (SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(audio_stream), &device_spec, &device_frames) && device_spec.freq > 0) {
+		audio_device_frames = device_frames;
+		audio_device_ms = 1000.0 * device_frames / device_spec.freq;
+		printf("[SDL] audio device: %d Hz, %d channels, %d frames buffer = %.1f ms (requested %d frames)\n",
+			device_spec.freq, device_spec.channels, device_frames, audio_device_ms, AUDIO_DEVICE_SAMPLE_FRAMES);
+	} else {
+		printf("[SDL] audio device format unknown: %s\n", SDL_GetError());
+	}
+
+	/*
+	 * Start with some silence in the stream, otherwise the device
+	 * underruns right away and the buffer level starts at zero.
+	 */
+	const size_t frame_bytes = (size_t)audio_spec.channels * audio_bytes_per_sample;
+	const size_t prefill_frames = ((size_t)SAMPLE_RATE * AUDIO_PREFILL_MS) / 1000;
+	std::vector<uint8_t> silence(prefill_frames * frame_bytes, 0);	// zero bytes are silence in a float format
+	SDL_PutAudioStreamData(audio_stream, silence.data(), (int)silence.size());
+
+	printf("[SDL] start audio (%d ms prefill)\n", AUDIO_PREFILL_MS);
     SDL_ResumeAudioStreamDevice(audio_stream);
 }
 
 void host_t::audio_cleanup()
 {
 	printf("[SDL] cleanup audio\n");
-	SDL_PauseAudioStreamDevice(audio_stream);
+	if (audio_stream) SDL_PauseAudioStreamDevice(audio_stream);
 }

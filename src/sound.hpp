@@ -72,7 +72,7 @@ private:
 	int16_t sample_buffer_mono_sid1[65536] = { 0 };
 	float f_sample_buffer_mono_sid1[65536] = { 0.0 }; // this buffer is used for processing (no clipping with floats)
 
-	uint8_t sid_shadow[64];
+	uint8_t sid_shadow[64] = { 0 };
 
 	// Used to rewire several lo/hi registers from sid to big endian
 	// and make it more convenient.
@@ -83,7 +83,7 @@ private:
 	analog_ic analog1;
 	int16_t sample_buffer_mono_analog0[65536] = { 0 };
 	float f_sample_buffer_mono_analog0[65536] = { 0.0 };
-	int16_t sample_buffer_mono_analog1[65536];
+	int16_t sample_buffer_mono_analog1[65536] = { 0 };
 	float f_sample_buffer_mono_analog1[65536] = { 0.0 };
 
 	// general

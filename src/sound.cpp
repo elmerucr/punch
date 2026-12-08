@@ -11,6 +11,14 @@
 #include "system.hpp"
 
 /*
+ * reSID sampling method. SAMPLE_FAST takes the nearest SID output without
+ * filtering before decimation, which aliases audibly on high notes. The
+ * resampling methods low-pass filter first, at the cost of some cpu.
+ * Alternatives: SAMPLE_RESAMPLE_FAST (cheaper), SAMPLE_FAST (cheapest).
+ */
+static constexpr sampling_method SID_SAMPLING_METHOD = SAMPLE_RESAMPLE_INTERPOLATE;
+
+/*
  * The following table is based on a SID clock frequency of 985248Hz
  * (PAL). Calculations were made according to Codebase64 article:
  * https://codebase64.org/doku.php?id=base:how_to_calculate_your_own_sid_frequency_table
@@ -108,7 +116,9 @@ sound_ic::sound_ic(system_t *s) : analog0(0), analog1(1)
 		 * clock. One condition: the other one, usually the cpu
 		 * clock, must be faster.
 		 */
-		sid[i].set_sampling_parameters(SID_CLOCK_SPEED, SAMPLE_FAST, SAMPLE_RATE);
+		if (!sid[i].set_sampling_parameters(SID_CLOCK_SPEED, SID_SAMPLING_METHOD, SAMPLE_RATE)) {
+			printf("[Sound] sid%d: invalid sampling parameters\n", i);
+		}
 		sid[i].enable_filter(true);
 		sid[i].reset();
 	}
@@ -270,7 +280,9 @@ void sound_ic::run(uint32_t number_of_cycles)
 		//settings->audio_record_push_sample(sample_buffer_stereo[(2 * i) + 1]);
 	}
 
-	system->host->queue_audio((void *)sample_buffer_stereo, 2 * n * system->host->get_bytes_per_sample());
+	if (n > 0) {
+		system->host->queue_audio((void *)sample_buffer_stereo, 2 * n * system->host->get_bytes_per_sample());
+	}
 }
 
 void sound_ic::reset()
@@ -278,7 +290,7 @@ void sound_ic::reset()
 	sid[0].reset();
 	sid[1].reset();
 
-	for (int i=0; i<32; i++) {
+	for (unsigned i=0; i<sizeof(sid_shadow); i++) {
 		sid_shadow[i] = 0;
 	}
 }
