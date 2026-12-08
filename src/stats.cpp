@@ -1,0 +1,90 @@
+// ---------------------------------------------------------------------
+// stats.cpp (hydra)
+//
+// Copyright © 2020-2026 elmerucr. All rights reserved.
+// ---------------------------------------------------------------------
+
+#include <cstdint>
+#include <chrono>
+#include <thread>
+#include <cstdint>
+#include <iostream>
+#include "stats.hpp"
+#include "system.hpp"
+#include "common.hpp"
+
+void stats_t::reset()
+{
+	total_time = 0;
+	total_sound_time = 0;
+	total_core_time = 0;
+	total_idle_time = 0;
+
+	framecounter = 0;
+	framecounter_interval = 4;
+
+	status_bar_framecounter = 0;
+	status_bar_framecounter_interval = FPS / 2;
+
+	audio_queue_size_ms = 0;
+	smoothed_audio_queue_size_ms = 0;
+
+	smoothed_framerate = FPS;
+
+	smoothed_core_per_frame = 1000000 / (FPS * 4);
+	smoothed_idle_per_frame = 1000000 / (FPS * 4);
+
+	alpha = 0.90f;
+
+	frametime = 1000000 / FPS;
+
+	start_core = start_core_old = std::chrono::steady_clock::now();
+}
+
+void stats_t::process_parameters()
+{
+	framecounter++;
+
+	if (framecounter == framecounter_interval) {
+		framecounter = 0;
+
+		framerate = (double)(framecounter_interval * 1000000) / total_time;
+
+		smoothed_framerate =
+			(alpha * smoothed_framerate) +
+			((1.0 - alpha) * framerate);
+
+		core_per_frame = total_core_time / framecounter_interval;
+		idle_per_frame = total_idle_time / framecounter_interval;
+
+		smoothed_core_per_frame =
+			(alpha * smoothed_core_per_frame) +
+			((1.0 - alpha) * core_per_frame);
+
+		smoothed_idle_per_frame =
+			(alpha * smoothed_idle_per_frame) +
+			((1.0 - alpha) * idle_per_frame);
+
+		smoothed_audio_queue_size_ms =
+			(alpha * smoothed_audio_queue_size_ms) +
+			((1.0 - alpha) * audio_queue_size_ms);
+
+		cpu_percentage = 100 * smoothed_core_per_frame / (smoothed_core_per_frame + smoothed_idle_per_frame);
+
+		total_time = total_sound_time = total_core_time = total_idle_time = 0;
+	}
+
+	status_bar_framecounter++;
+
+	if (status_bar_framecounter == status_bar_framecounter_interval) {
+		status_bar_framecounter = 0;
+
+		snprintf(statistics_string, 256,
+			" frametime:%7.2f ms      host cpu:%6.1f %%\n"
+			"      core:%7.2f ms   audiobuffer: %5.1f ms\n"
+			"                          framerate:%6.1f fps\n",
+			(smoothed_core_per_frame+smoothed_idle_per_frame)/1000, cpu_percentage,
+			smoothed_core_per_frame/1000, smoothed_audio_queue_size_ms,
+			smoothed_framerate);
+	}
+}

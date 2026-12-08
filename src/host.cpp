@@ -46,7 +46,7 @@ host_t::host_t(system_t *owner)
     , key_current{}
     , key_previous{}
 {
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
         std::cerr << "[SDL] SDL_Init failed: " << SDL_GetError() << "\n";
     }
 
@@ -57,12 +57,14 @@ host_t::host_t(system_t *owner)
 	    std::printf("[SDL] Base path is: %s\n", base_path);
     }
 	//SDL_free(base_path);
+    audio_init();
     video_init();
 }
 
 host_t::~host_t()
 {
     video_shutdown();
+    audio_cleanup();
 
     if (SDL_WasInit(SDL_INIT_VIDEO)) {
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
@@ -422,4 +424,62 @@ void host_t::video_change_scanlines_alpha()
 {
     video_scanlines_alpha += 0x11;
     video_init_blend_lut();
+}
+
+void host_t::audio_init()
+{
+	/*
+	 * Print the list of audio backends
+	 */
+	int numAudioDrivers = SDL_GetNumAudioDrivers();
+	printf("[SDL] audio backend(s): %d compiled into SDL: ", numAudioDrivers);
+	for (int i=0; i<numAudioDrivers; i++) {
+		printf(" \'%s\' ", SDL_GetAudioDriver(i));
+	}
+	printf("\n");
+
+	// What's this all about???
+	SDL_zero(audio_spec);
+
+	/*
+	 * Define audio specification
+	 */
+	audio_spec.freq = SAMPLE_RATE;
+	audio_spec.format = SDL_AUDIO_F32;
+	audio_spec.channels = 2;
+
+	/*
+	 * Open audio device, allowing any changes to the specification
+	 */
+    audio_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &audio_spec, nullptr, nullptr);
+    if (!audio_stream) {
+        SDL_Log("[SDL] Couldn't create audio stream: %s", SDL_GetError());
+		// this is not enough and even wrong...
+		// consider a system without audio support?
+        return SDL_Quit();
+    }
+
+	printf("[SDL] audio now using backend '%s'\n", SDL_GetCurrentAudioDriver());
+	printf("[SDL] audio information / format:\n");
+	printf("[SDL]  frequency  : %d\n", audio_spec.freq);
+	printf("[SDL]  float      : %s\n", SDL_AUDIO_ISFLOAT(audio_spec.format) ? "yes" : "no");
+	printf("[SDL]  signed     : %s\n", SDL_AUDIO_ISSIGNED(audio_spec.format) ? "yes" : "no");
+	printf("[SDL]  big endian : %s\n", SDL_AUDIO_ISBIGENDIAN(audio_spec.format) ? "yes" : "no");
+	printf("[SDL]  bitsize    : %d\n", SDL_AUDIO_BITSIZE(audio_spec.format));
+	printf("[SDL]  channels   : %d\n", audio_spec.channels);
+
+	audio_bytes_per_sample = SDL_AUDIO_BITSIZE(audio_spec.format) / 8;
+	printf("[SDL] audio is using %d bytes per sample per channel\n", audio_bytes_per_sample);
+
+	audio_bytes_per_ms = (double)SAMPLE_RATE * audio_spec.channels * audio_bytes_per_sample / 1000;
+	printf("[SDL] audio is using %f bytes per ms\n", audio_bytes_per_ms);
+
+	printf("[SDL] start audio\n");
+    SDL_ResumeAudioStreamDevice(audio_stream);
+}
+
+void host_t::audio_cleanup()
+{
+	printf("[SDL] cleanup audio\n");
+	SDL_PauseAudioStreamDevice(audio_stream);
 }

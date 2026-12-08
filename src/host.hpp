@@ -46,6 +46,15 @@ class host_t {
 private:
     system_t *sys;
 
+	// Audio related
+	SDL_AudioStream *audio_stream = nullptr;
+	SDL_AudioDeviceID audio_device;
+	SDL_AudioSpec audio_spec;
+	double audio_bytes_per_ms;
+	uint8_t audio_bytes_per_sample;
+	void audio_init();
+	void audio_cleanup();
+
     // video related
     SDL_Window           *video_window;
     SDL_Renderer         *video_renderer;
@@ -74,9 +83,17 @@ public:
     explicit host_t(system_t *sys);
     ~host_t();
 
+	// Audio related
+	inline void queue_audio(void *buffer, unsigned size) { SDL_PutAudioStreamData(audio_stream, buffer, size); }
+	inline unsigned int get_queued_audio_size_bytes() { return SDL_GetAudioStreamAvailable(audio_stream); }
+	inline uint8_t get_bytes_per_sample() { return audio_bytes_per_sample; }
+	inline double get_bytes_per_ms() { return audio_bytes_per_ms; }
+
+    // Video related
     void video_update_screen(const uint8_t *buffer);
     inline bool video_vsync_disabled() { return !video_vsync; }
 
+    // Event related
     enum events_output_state events_process_events();
     bool key_down(input_key_t key) const;
     bool key_pressed(input_key_t key) const;

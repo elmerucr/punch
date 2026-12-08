@@ -68,8 +68,9 @@ endif()
 include_directories(
 	${sdl3_SOURCE_DIR}/include
     src/
-	src/physfs-release-3.2.0/src/
 	src/lua-5.5.1/src/
+	src/physfs-release-3.2.0/src/
+	src/resid-0.16/
 )
 
 add_subdirectory(src/)

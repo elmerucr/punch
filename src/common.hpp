@@ -29,9 +29,9 @@ inline constexpr int PIXELS_PER_SCANLINE  = 320;
 inline constexpr int SCANLINES            = 180;
 inline constexpr int FPS                  = 60;
 inline constexpr int SAMPLE_RATE          = 48000;
-inline constexpr double AUDIO_BUFFER      = 8000.0;
-inline constexpr int SID_CLOCK            = 985248;
-inline constexpr int SID_CYCLES_PER_FRAME = (SID_CLOCK/FPS);
+inline constexpr double AUDIO_BUFFER_SIZE = 8000.0;
+inline constexpr int SID_CLOCK_SPEED      = 985248;
+inline constexpr int SID_CYCLES_PER_FRAME = (SID_CLOCK_SPEED/FPS);
 
 inline constexpr uint16_t MAX_SPRITE_WIDTH  = 512;
 inline constexpr uint16_t MAX_SPRITE_HEIGHT = 512;

@@ -12,12 +12,9 @@
 #include "host.hpp"
 #include "nerve.hpp"
 #include "rca.hpp"
+#include "stats.hpp"
 #include "storage.hpp"
 #include "vdc.hpp"
-
-constexpr uint8_t stadhuis_data[] = {
-    #embed "stadhuis.bin"
-};
 
 constexpr uint8_t hero_data[] = {
     #embed "hero.bin"
@@ -45,16 +42,20 @@ system_t::system_t() : ram (RAM_SIZE, 0)
 
     host = new host_t(this);
     nerve = new nerve_t(this);
+	sound = new sound_ic(this);
     storage = new storage_t(this);
     vdc = new vdc_t(ram.data());
+	stats = new stats_t(this);
 
     reset();
 }
 
 system_t::~system_t()
 {
+    delete stats;
     delete vdc;
     delete storage;
+    delete sound;
     delete nerve;
     delete host;
 
@@ -74,8 +75,6 @@ void system_t::reset()
     storage->load_sprite(font_cbm_8x8, font_cbm_8x8_data);
     //vdc->set_font(font_cbm_8x8);
 
-    storage->load_sprite(stadhuis, stadhuis_data);
-
     storage->load_sprite(swordmaster, swordmaster_data);
 
     storage->load_sprite(hero, hero_data);
@@ -91,13 +90,35 @@ void system_t::run()
 {
     int16_t y = 0;
 
-    running = true;
+    stats->reset();
 
 	end_of_frame_time = std::chrono::steady_clock::now();
 
+    running = true;
+
     while (running) {
 
+		/*
+		 * Audio: Measure audio_buffer and determine audio_cycles to run
+		 */
+		uint32_t audio_buffer_bytes = host->get_queued_audio_size_bytes();
+		stats->set_queued_audio_ms(audio_buffer_bytes / host->get_bytes_per_ms());
+
+		int32_t audio_cycles = SID_CYCLES_PER_FRAME;
+
+		if (audio_buffer_bytes > (AUDIO_BUFFER_SIZE * 1.2)) {
+			audio_cycles -= SID_CYCLES_PER_FRAME / 5;
+		} else if (audio_buffer_bytes < (AUDIO_BUFFER_SIZE * 0.8)) {
+			audio_cycles += SID_CYCLES_PER_FRAME / 5;
+		}
+
         if (host->events_process_events() == QUIT_EVENT) running = false;
+
+		// uint32_t sound_cycle_saldo = core->get_sound_cycle_saldo();
+		// if (sound_cycle_saldo < audio_cycles ) {
+		// 	core->sound->run(audio_cycles - sound_cycle_saldo);
+		// }
+        sound->run(audio_cycles);
 
         const bool ver_flip   = host->key_down(input_key_t::v);
         const bool hor_flip   = host->key_down(input_key_t::h);
@@ -116,8 +137,6 @@ void system_t::run()
         }
 
         vdc->clear(0x93);
-
-        vdc->blit_sprite(stadhuis);
 
         vdc->blit_tilemap(
             0x000080,
@@ -166,6 +185,9 @@ void system_t::run()
         // process TICK
         nerve->call("TICK");
 
+		// Time measurement
+		stats->start_idle_time();
+
 		// If vsync is enabled, the update screen function takes more
 		// time, i.e. it will return after a few milliseconds, exactly
 		// when vertical refresh is done. This will avoid tearing.
@@ -174,8 +196,8 @@ void system_t::run()
 		// measurement for estimation of idle time.
 		//
 		// When there's no vsync, sleep time is done manually.
-		if (host->video_vsync_disabled()) {
-		//if (host->video_vsync_disabled() || (stats->current_smoothed_framerate() > (FPS + 1))) {
+		//if (host->video_vsync_disabled()) {
+		if (host->video_vsync_disabled() || (stats->current_smoothed_framerate() > (FPS + 1))) {
 			end_of_frame_time += std::chrono::microseconds(1000000/FPS);
 			// If the next update is in the past, calculate a
 			// new update moment.
@@ -187,6 +209,12 @@ void system_t::run()
 		}
 
         host->video_update_screen(vdc->buffer.data());
+
+		stats->start_core_time();
+
+		stats->process_parameters();
+
+        std::printf("%s", stats->summary());
     }
 }
 

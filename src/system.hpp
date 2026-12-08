@@ -12,10 +12,13 @@
 #include <vector>
 
 #include "common.hpp"
+#include "sound.hpp"
+#include "timer.hpp"
 #include "vdc.hpp"
 
 class host_t;
 class nerve_t;
+class stats_t;
 class storage_t;
 
 class system_t {
@@ -27,7 +30,6 @@ private:
     sprite_t font_4x8;
     sprite_t font_cbm_8x8;
 
-    sprite_t stadhuis;
     sprite_t swordmaster;
     sprite_t hero;
     sprite_t hydra;
@@ -42,7 +44,10 @@ public:
 
     host_t    *host;
     nerve_t   *nerve;
+	sound_ic  *sound;
+    stats_t   *stats;
     storage_t *storage;
+    hydra_timer timers[4];
     vdc_t     *vdc;
 
     void reset();
