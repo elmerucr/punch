@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// system.hpp (hydra)
+// system.hpp (punch)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -17,7 +17,7 @@
 #include "vdc.hpp"
 
 class host_t;
-class nerve_t;
+class proton_t;
 class stats_t;
 class storage_t;
 
@@ -32,7 +32,7 @@ private:
 
     sprite_t swordmaster;
     sprite_t hero;
-    sprite_t melon;
+    sprite_t punch;
 
 public:
     // RAM holding tilemaps, sprite sheets, and
@@ -43,11 +43,11 @@ public:
     ~system_t();
 
     host_t    *host;
-    nerve_t   *nerve;
+    proton_t  *proton;
 	sound_ic  *sound;
     stats_t   *stats;
     storage_t *storage;
-    hydra_timer timers[4];
+    punch_timer timers[4];
     vdc_t     *vdc;
 
     void reset();

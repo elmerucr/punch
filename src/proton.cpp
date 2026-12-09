@@ -1,10 +1,10 @@
 // ---------------------------------------------------------------------
-// nerve.cpp (hydra)
+// proton.cpp (punch)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
 
-#include "nerve.hpp"
+#include "proton.hpp"
 
 #include <cstdint>
 #include <iostream>
@@ -13,7 +13,7 @@
 #include "system.hpp"
 #include "vdc.hpp"
 
-int nerve_t::l_line(lua_State *L)
+int proton_t::l_line(lua_State *L)
 {
     auto *sys = static_cast<system_t *>(lua_touserdata(L, lua_upvalueindex(1)));
     if (!sys) return 0;
@@ -29,7 +29,7 @@ int nerve_t::l_line(lua_State *L)
     return 0;
 }
 
-int nerve_t::l_pset(lua_State *L)
+int proton_t::l_pset(lua_State *L)
 {
     auto *sys = static_cast<system_t *>(lua_touserdata(L, lua_upvalueindex(1)));
     if (!sys) return 0;
@@ -68,7 +68,7 @@ void open_safe_libs(lua_State *L)
 
 }
 
-nerve_t::nerve_t(system_t *owner)
+proton_t::proton_t(system_t *owner)
     : L(nullptr)
     , sys(owner)
 {
@@ -105,7 +105,7 @@ nerve_t::nerve_t(system_t *owner)
     )lua");
 }
 
-nerve_t::~nerve_t()
+proton_t::~proton_t()
 {
     if (L) {
         lua_close(L);
@@ -113,7 +113,7 @@ nerve_t::~nerve_t()
     }
 }
 
-bool nerve_t::run_string(const char *code)
+bool proton_t::run_string(const char *code)
 {
     if (!L || !code) {
         return false;
@@ -128,7 +128,7 @@ bool nerve_t::run_string(const char *code)
     return true;
 }
 
-void nerve_t::call(const char *func_name)
+void proton_t::call(const char *func_name)
 {
     if (!L || !func_name) {
         return;

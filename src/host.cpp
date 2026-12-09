@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// host.cpp (hydra)
+// host.cpp (punch)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -129,7 +129,7 @@ bool host_t::video_init()
     printf("[SDL] Video scaling will be %i time%s\n", video_scaling, (video_scaling == 1) ? "" : "s");
 
     video_window = SDL_CreateWindow(
-        "hydra",
+        "punch",
         video_scaling * PIXELS_PER_SCANLINE,
         video_scaling * SCANLINES,
         SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE

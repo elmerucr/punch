@@ -3,7 +3,7 @@
 -- Header Byte Layout (10 bytes total):
 -- Offset | Size | Type          | Description
 -- -------+------+---------------+-------------------------------------------------
--- 0x00   | 5    | char[5]       | Magic signature in ASCII ("hydra")
+-- 0x00   | 5    | char[5]       | Magic signature in ASCII ("punch")
 -- 0x05   | 2    | uint16_t (BE) | Canvas width (0-512)
 -- 0x07   | 2    | uint16_t (BE) | Canvas height (0-512)
 -- 0x09   | 1    | uint8_t       | Number of frames/tiles (0-255)
@@ -59,8 +59,8 @@ if not file then
   return app.alert("Failed to open file: " .. tostring(err))
 end
 
--- 10-byte header: "hydra" (5 bytes) + big-endian uint16 width (2 bytes) + big-endian uint16 height (2 bytes) + uint8 count (1 byte)
-local header = "hydra" .. string.pack(">I2I2B", width, height, frameCount)
+-- 10-byte header: "punch" (5 bytes) + big-endian uint16 width (2 bytes) + big-endian uint16 height (2 bytes) + uint8 count (1 byte)
+local header = "punch" .. string.pack(">I2I2B", width, height, frameCount)
 local chunks = { header }
 
 for _, frame in ipairs(sprite.frames) do

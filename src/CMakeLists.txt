@@ -5,7 +5,7 @@ add_subdirectory(resid-0.16/)
 add_library(system STATIC
     analog.cpp
     host.cpp
-    nerve.cpp
+    proton.cpp
     storage.cpp
     sound.cpp
     stats.cpp

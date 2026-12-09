@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// storage.cpp (hydra)
+// storage.cpp (punch)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -62,7 +62,7 @@ bool storage_t::load_sprite(sprite_t &sprite, std::span<const uint8_t> blob)
         return false;
     }
 
-    if (blob[0] != 'h' || blob[1] != 'y' || blob[2] != 'd' || blob[3] != 'r' || blob[4] != 'a') {
+    if (blob[0] != 'p' || blob[1] != 'u' || blob[2] != 'n' || blob[3] != 'c' || blob[4] != 'h') {
         return false;
     }
 

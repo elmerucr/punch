@@ -8,19 +8,19 @@ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3")
 
 #set(CMAKE_VERBOSE_MAKEFILE ON)
 
-project(hydra)
+project(punch)
 
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Create an option to switch between fetched or system sdl library
-option(HYDRA_FETCH "Use fetched libraries" ON)
+option(PUNCH_FETCH "Use fetched libraries" ON)
 
-set(HYDRA_SDL3_VERSION "release-3.4.22")
+set(PUNCH_SDL3_VERSION "release-3.4.22")
 message(STATUS "")
 message(STATUS "  ┌─ SDL3 ─────────────────────────────────────────────────────")
-message(STATUS "  │ Fetching SDL3 ${HYDRA_SDL3_VERSION} from GitHub...")
+message(STATUS "  │ Fetching SDL3 ${PUNCH_SDL3_VERSION} from GitHub...")
 message(STATUS "  │ (first build downloads ~30 MB; subsequent builds use cache)")
 message(STATUS "  └────────────────────────────────────────────────────────────")
 message(STATUS "")
@@ -29,7 +29,7 @@ include(FetchContent)
 FetchContent_Declare(
 	sdl3
 	GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
-	GIT_TAG        ${HYDRA_SDL3_VERSION}
+	GIT_TAG        ${PUNCH_SDL3_VERSION}
 	GIT_PROGRESS   TRUE
 )
 

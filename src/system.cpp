@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// system.cpp (hydra)
+// system.cpp (punch)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -11,7 +11,7 @@
 #include "system.hpp"
 #include "fonts.hpp"
 #include "host.hpp"
-#include "nerve.hpp"
+#include "proton.hpp"
 #include "rca.hpp"
 #include "stats.hpp"
 #include "storage.hpp"
@@ -21,8 +21,8 @@ constexpr uint8_t hero_data[] = {
     #embed "hero.bin"
 };
 
-constexpr uint8_t melon_data[] = {
-    #embed "melon.bin"
+constexpr uint8_t punch_data[] = {
+    #embed "punch.bin"
 };
 
 constexpr uint8_t swordmaster_data[] = {
@@ -34,15 +34,15 @@ system_t::system_t() : ram (RAM_SIZE, 0)
 {
 	system_start_time = std::chrono::steady_clock::now();
 
-	//printf("hydra %i.%i (C)2026-%i elmerucr\n",
-	printf("hydra %s.%s (C)%s elmerucr\n",
-	       MELON_YEAR,
-	       MELON_DATE,
-	       MELON_YEAR
+	//printf("puncgh %i.%i (C)2026-%i elmerucr\n",
+	printf("punch %s.%s (C)%s elmerucr\n",
+	       PUNCH_YEAR,
+	       PUNCH_DATE,
+	       PUNCH_YEAR
 	);
 
     host = new host_t(this);
-    nerve = new nerve_t(this);
+    proton = new proton_t(this);
 	sound = new sound_ic(this);
     storage = new storage_t(this);
     vdc = new vdc_t(ram.data());
@@ -57,10 +57,10 @@ system_t::~system_t()
     delete vdc;
     delete storage;
     delete sound;
-    delete nerve;
+    delete proton;
     delete host;
 
-	std::printf("[hydra] %.2f seconds running time\n", (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - system_start_time).count() / 1000);
+	std::printf("[punch] %.2f seconds running time\n", (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - system_start_time).count() / 1000);
 }
 
 void system_t::reset()
@@ -93,8 +93,8 @@ void system_t::reset()
     hero.dst_x = 270;
     hero.dst_y = 149;
 
-    storage->load_sprite(melon, melon_data);
-    melon.dst_x = 1;
+    storage->load_sprite(punch, punch_data);
+    punch.dst_x = 1;
 }
 
 void system_t::run()
@@ -210,13 +210,13 @@ void system_t::run()
         hero.double_y = ver_double;
         vdc->blit_sprite(hero);
 
-        // hydra
-        vdc->blit_sprite(melon);
+        // punch
+        vdc->blit_sprite(punch);
 
         vdc->text(1, 15, "punch", 0xea);
 
         // process TICK
-        nerve->call("TICK");
+        proton->call("TICK");
 
 		// Time measurement
 		stats->start_idle_time();
