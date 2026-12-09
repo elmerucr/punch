@@ -95,7 +95,7 @@ nerve_t::nerve_t(system_t *owner)
         -- The name "TICK" is inspired by the standard callback functions
         -- of TIC-80
         function TICK()
-          for i = 10, 20 do
+          for i = 128, 140 do
             pset(i, i, 0xd8)
           end
           line(0, 179 - y, 319, y, 0x56)

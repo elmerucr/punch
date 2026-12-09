@@ -21,8 +21,8 @@ constexpr uint8_t hero_data[] = {
     #embed "hero.bin"
 };
 
-constexpr uint8_t hydra_data[] = {
-    #embed "hydra.bin"
+constexpr uint8_t melon_data[] = {
+    #embed "melon.bin"
 };
 
 constexpr uint8_t swordmaster_data[] = {
@@ -36,9 +36,9 @@ system_t::system_t() : ram (RAM_SIZE, 0)
 
 	//printf("hydra %i.%i (C)2026-%i elmerucr\n",
 	printf("hydra %s.%s (C)%s elmerucr\n",
-	       HYDRA_YEAR,
-	       HYDRA_DATE,
-	       HYDRA_YEAR
+	       MELON_YEAR,
+	       MELON_DATE,
+	       MELON_YEAR
 	);
 
     host = new host_t(this);
@@ -84,14 +84,17 @@ void system_t::reset()
     //vdc->set_font(font_cbm_8x8);
 
     storage->load_sprite(swordmaster, swordmaster_data);
+    ram[0x81] = 1;
+    ram[0x83] = 1;
+    ram[0x85] = 1;
+    ram[0x87] = 1;
 
     storage->load_sprite(hero, hero_data);
-    hero.dst_x = 155;
+    hero.dst_x = 270;
     hero.dst_y = 149;
 
-    storage->load_sprite(hydra, hydra_data);
-    hydra.dst_x = 96;
-    hydra.dst_y = 64;
+    storage->load_sprite(melon, melon_data);
+    melon.dst_x = 1;
 }
 
 void system_t::run()
@@ -198,7 +201,7 @@ void system_t::run()
         );
 
         y++;
-        if (y == 32) { y = 0; }
+        if (y == 48) { y = 0; }
 
         // hero
         hero.flip_x = hor_flip;
@@ -208,9 +211,9 @@ void system_t::run()
         vdc->blit_sprite(hero);
 
         // hydra
-        vdc->blit_sprite(hydra);
+        vdc->blit_sprite(melon);
 
-        vdc->text(32, 12, "Hero is moving around!", 0xd8);
+        vdc->text(1, 15, "punch", 0xea);
 
         // process TICK
         nerve->call("TICK");

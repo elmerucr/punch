@@ -32,7 +32,7 @@ private:
 
     sprite_t swordmaster;
     sprite_t hero;
-    sprite_t hydra;
+    sprite_t melon;
 
 public:
     // RAM holding tilemaps, sprite sheets, and
