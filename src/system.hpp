@@ -35,12 +35,12 @@ private:
     sprite_t punch;
 
 public:
+    system_t();
+    ~system_t();
+
     // RAM holding tilemaps, sprite sheets, and
     // general data addressed by byte offsets (`0 .. RAM_SIZE - 1`).
     std::vector<uint8_t> ram;
-
-    system_t();
-    ~system_t();
 
     host_t    *host;
     proton_t  *proton;

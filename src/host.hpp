@@ -71,7 +71,7 @@ private:
     bool                 video_init();
     void                 video_shutdown();
     void                 video_toggle_fullscreen();
-    uint8_t              video_contrast{8};
+    uint8_t              video_contrast{0};
     void                 video_change_contrast();
 
     // event related

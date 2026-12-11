@@ -74,12 +74,12 @@ proton_t::proton_t(system_t *owner)
 {
     L = luaL_newstate();
     if (!L) {
-        std::cerr << "[nerve] Failed to create lua_State\n";
+        std::cerr << "[proton] Failed to create lua_State\n";
         return;
     }
 
     open_safe_libs(L);
-    std::cout << "[nerve] Using " << LUA_RELEASE << "\n";
+    std::cout << "[proton] Using " << LUA_RELEASE << "\n";
 
     lua_pushlightuserdata(L, sys);
     lua_pushcclosure(L, l_line, 1);

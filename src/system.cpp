@@ -22,7 +22,7 @@ constexpr uint8_t hero_data[] = {
 };
 
 constexpr uint8_t punch_data[] = {
-    #embed "punch.bin"
+    #embed "citric.bin"
 };
 
 constexpr uint8_t swordmaster_data[] = {
@@ -94,15 +94,24 @@ void system_t::reset()
     hero.dst_y = 149;
 
     storage->load_sprite(punch, punch_data);
-    punch.dst_x = 1;
+    punch.dst_x = 29;
+    punch.dst_y = 27;
 }
 
 void system_t::run()
 {
+    // setting mixing registers
     for (int i=0x80; i<0x88; i++) {
         sound->io_write_byte(i, 0x7f);
     }
-    sound->io_write_byte(0x40,0x03);
+
+    sound->io_write_byte(0x1b,21);
+    sound->io_write_byte(0x00,0x0e);
+    sound->io_write_byte(0x01,0xa2);
+    sound->io_write_byte(0x05,9);
+    sound->io_write_byte(0x06,0);
+    sound->io_write_byte(0x04,33);
+
 
     int16_t y = 0;
     uint8_t t = 0;
@@ -169,7 +178,8 @@ void system_t::run()
             hero.sprite_id = 0;
         }
 
-        vdc->clear(0x93);
+        //vdc->clear(0x93);
+        vdc->clear(0x01);
 
         vdc->blit_tilemap(
             0x000080,
@@ -213,7 +223,12 @@ void system_t::run()
         // punch
         vdc->blit_sprite(punch);
 
-        vdc->text(1, 15, "punch", 0xea);
+        vdc->text(26, 42, "c", 0xee);
+        vdc->text(30, 42, "i", 0xee);
+        vdc->text(34, 42, "t", 0xee);
+        vdc->text(38, 42, "r", 0xee);
+        vdc->text(42, 42, "i", 0xee);
+        vdc->text(46, 42, "c", 0xee);
 
         // process TICK
         proton->call("TICK");
